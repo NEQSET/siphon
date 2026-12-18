@@ -1,0 +1,84 @@
+{
+ "_type": "playlist",
+ "extractor_key": "Instagram",
+ "playlist_count": 3,
+ "timestamp": 1487779277,
+ "upload_date": "20170222",
+ "epoch": 1796332260,
+ "id": "Bexamplepost",
+ "title": "Post by example_account",
+ "uploader": "Example Account",
+ "channel": "example_account",
+ "description": "Caption of a post with three videos\nsecond line",
+ "like_count": 386480,
+ "comment_count": 11309,
+ "webpage_url": "https://www.instagram.com/p/Bexamplepost/",
+ "entries": [
+  {
+   "_type": "video",
+   "extractor_key": "Instagram",
+   "id": "Bexampleitem1",
+   "title": "Video by example_account",
+   "like_count": 386480,
+   "comment_count": 11309,
+   "description": "Caption of a post with three videos\nsecond line",
+   "channel": "example_account",
+   "webpage_url": "https://www.instagram.com/p/Bexamplepost/",
+   "url": "https://media.example.invalid/video1.mp4",
+   "formats": [
+    {
+     "format_id": "0",
+     "ext": "mp4",
+     "vcodec": "h264",
+     "acodec": "aac",
+     "width": 640,
+     "height": 640
+    }
+   ]
+  },
+  {
+   "_type": "video",
+   "extractor_key": "Instagram",
+   "id": "Bexampleitem2",
+   "title": "Video by example_account",
+   "like_count": 386480,
+   "comment_count": 11309,
+   "description": "Caption of a post with three videos\nsecond line",
+   "channel": "example_account",
+   "webpage_url": "https://www.instagram.com/p/Bexamplepost/",
+   "url": "https://media.example.invalid/video2.mp4",
+   "formats": [
+    {
+     "format_id": "0",
+     "ext": "mp4",
+     "vcodec": "h264",
+     "acodec": "aac",
+     "width": 640,
+     "height": 640
+    }
+   ]
+  },
+  {
+   "_type": "video",
+   "extractor_key": "Instagram",
+   "id": "Bexampleitem3",
+   "title": "Video by example_account",
+   "like_count": 386480,
+   "comment_count": 11309,
+   "description": "Caption of a post with three videos\nsecond line",
+   "channel": "example_account",
+   "webpage_url": "https://www.instagram.com/p/Bexamplepost/",
+   "url": "https://media.example.invalid/video3.mp4",
+   "formats": [
+    {
+     "format_id": "0",
+     "ext": "mp4",
+     "vcodec": "h264",
+     "acodec": "aac",
+     "width": 640,
+     "height": 640
+    }
+   ]
+  }
+ ]
+}

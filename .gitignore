@@ -1,0 +1,33 @@
+# Dependencies and build output
+node_modules
+dist
+src-tauri/target
+src-tauri/gen/schemas
+
+# Helper programs are downloaded by the app on first run, never committed
+*.exe
+*.dll
+*.zip
+bin/
+
+# Never commit cookies or local settings
+cookies*.txt
+*.cookies
+settings.json
+queue.json
+.env
+*.local
+
+# Logs, editors, OS files
+*.log
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+Thumbs.db
+
+# Local backups of earlier versions
+backups/
+
+# Windows folder settings
+desktop.ini

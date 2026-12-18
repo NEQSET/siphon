@@ -1,0 +1,119 @@
+//! Backend of Siphon. The window (in /src) calls the commands
+//! registered at the bottom of this file; all real downloading is done
+//! by yt-dlp and ffmpeg running as separate programs.
+
+mod channel;
+mod download;
+mod paths;
+mod proc;
+mod settings;
+mod stats;
+mod tools;
+mod update;
+mod ytdlp;
+
+use paths::AppPaths;
+use serde_json::Value;
+use tauri::{Manager, State, WindowEvent};
+
+/// How many channel listings may ask YouTube at the same moment.
+const LISTINGS_AT_ONCE: usize = 2;
+
+pub struct AppState {
+    pub paths: AppPaths,
+    pub jobs: download::Jobs,
+    pub setup_lock: tokio::sync::Mutex<()>,
+    /// One slot for each channel listing that may run at a time.
+    pub listing_slots: tokio::sync::Semaphore,
+}
+
+/// The saved download list, so unfinished items survive a restart.
+#[tauri::command]
+fn load_queue(state: State<'_, AppState>) -> Value {
+    std::fs::read(state.paths.queue_file())
+        .ok()
+        .and_then(|bytes| serde_json::from_slice(&bytes).ok())
+        .unwrap_or_else(|| Value::Array(Vec::new()))
+}
+
+#[tauri::command]
+fn save_queue(state: State<'_, AppState>, queue: Value) -> Result<(), String> {
+    std::fs::create_dir_all(&state.paths.config).map_err(|e| e.to_string())?;
+    let json = serde_json::to_vec(&queue).map_err(|e| e.to_string())?;
+    std::fs::write(state.paths.queue_file(), json).map_err(|e| e.to_string())
+}
+
+/// The finished downloads that go with the saved download list, so a batch
+/// that was interrupted comes back whole and its stats can still be saved.
+#[tauri::command]
+fn load_finished(state: State<'_, AppState>) -> Value {
+    std::fs::read(state.paths.finished_file())
+        .ok()
+        .and_then(|bytes| serde_json::from_slice(&bytes).ok())
+        .unwrap_or_else(|| Value::Array(Vec::new()))
+}
+
+#[tauri::command]
+fn save_finished(state: State<'_, AppState>, rows: Value) -> Result<(), String> {
+    std::fs::create_dir_all(&state.paths.config).map_err(|e| e.to_string())?;
+    let json = serde_json::to_vec(&rows).map_err(|e| e.to_string())?;
+    std::fs::write(state.paths.finished_file(), json).map_err(|e| e.to_string())
+}
+
+/// Show the download folder in File Explorer.
+#[tauri::command]
+fn open_download_folder(app: tauri::AppHandle, state: State<'_, AppState>) -> Result<(), String> {
+    let (_, dir) = settings::download_folder(&app, &state.paths)?;
+    std::process::Command::new("explorer")
+        .arg(&dir)
+        .spawn()
+        .map(|_| ())
+        .map_err(|e| e.to_string())
+}
+
+#[cfg_attr(mobile, tauri::mobile_entry_point)]
+pub fn run() {
+    tauri::Builder::default()
+        .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_dialog::init())
+        .setup(|app| {
+            // Finds and installs new versions of Siphon (see update.rs).
+            app.handle().plugin(tauri_plugin_updater::Builder::new().build())?;
+            app.manage(update::PendingUpdate::default());
+            let paths = AppPaths::resolve(app.handle())?;
+            app.manage(AppState {
+                paths,
+                jobs: download::Jobs::default(),
+                setup_lock: tokio::sync::Mutex::new(()),
+                listing_slots: tokio::sync::Semaphore::new(LISTINGS_AT_ONCE),
+            });
+            Ok(())
+        })
+        .on_window_event(|window, event| {
+            // Don't leave yt-dlp running in the background after the window closes.
+            if let WindowEvent::Destroyed = event {
+                window.state::<AppState>().jobs.kill_all();
+            }
+        })
+        .invoke_handler(tauri::generate_handler![
+            tools::init_tools,
+            tools::check_updates,
+            settings::get_settings,
+            settings::save_settings,
+            ytdlp::analyze,
+            channel::list_channel,
+            download::start_download,
+            download::cancel_download,
+            stats::save_stats,
+            load_queue,
+            save_queue,
+            load_finished,
+            save_finished,
+            open_download_folder,
+            update::app_version,
+            update::check_app_update,
+            update::install_app_update,
+        ])
+        .run(tauri::generate_context!())
+        .expect("error while running the application");
+}

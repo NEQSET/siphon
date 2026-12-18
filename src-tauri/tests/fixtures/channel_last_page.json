@@ -1,0 +1,37 @@
+{
+ "_type": "playlist",
+ "id": "UCSMOQeBJ2RAnuFungnQOxLg",
+ "title": "Blender - Videos",
+ "channel": "Blender",
+ "channel_id": "UCSMOQeBJ2RAnuFungnQOxLg",
+ "uploader": "Blender",
+ "playlist_count": 1218,
+ "extractor_key": "YoutubeTab",
+ "epoch": 1796332403,
+ "entries": [
+  {
+   "_type": "url",
+   "ie_key": "Youtube",
+   "id": "9H91ZHH3hYo",
+   "title": "The Mancandy FAQ - ManCandy - libraries and linking - Linking / Proxies",
+   "url": "https://www.youtube.com/watch?v=9H91ZHH3hYo",
+   "duration": 545,
+   "view_count": 29000,
+   "timestamp": null,
+   "live_status": null,
+   "availability": null
+  },
+  {
+   "_type": "url",
+   "ie_key": "Youtube",
+   "id": "YE7VzlLtp-4",
+   "title": "Big Buck Bunny",
+   "url": "https://www.youtube.com/watch?v=YE7VzlLtp-4",
+   "duration": 597,
+   "view_count": 9000000,
+   "timestamp": null,
+   "live_status": null,
+   "availability": null
+  }
+ ]
+}

@@ -1,0 +1,11 @@
+# Changelog
+
+What changed in each version of Siphon. The lines under a version are also the
+text of its release on GitHub, and Siphon shows them when it offers that update,
+so they are kept short and in plain words.
+
+## 0.3.0
+
+- First public release, with an installer for Windows.
+- Siphon now updates itself. It looks for a new version when it starts; when there is one, an update button appears next to the settings button. Nothing is installed until you press it, and never while a download is running.
+- The settings show Siphon's version and have a "check for updates" button for the app itself.

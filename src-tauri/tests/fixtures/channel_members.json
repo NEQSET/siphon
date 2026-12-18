@@ -1,0 +1,37 @@
+{
+ "_type": "playlist",
+ "id": "UCXuqSBlHAE6Xw-yeJA0Tunw",
+ "title": "Linus Tech Tips - Videos",
+ "channel": "Linus Tech Tips",
+ "channel_id": "UCXuqSBlHAE6Xw-yeJA0Tunw",
+ "uploader": "Linus Tech Tips",
+ "playlist_count": null,
+ "extractor_key": "YoutubeTab",
+ "epoch": 1796343900,
+ "entries": [
+  {
+   "_type": "url",
+   "ie_key": "Youtube",
+   "id": "faMlEnwYx6Y",
+   "title": "Extras - AMD Upgrade Luke",
+   "url": "https://www.youtube.com/watch?v=faMlEnwYx6Y",
+   "duration": 2112,
+   "view_count": null,
+   "timestamp": 1796083200,
+   "live_status": null,
+   "availability": "subscriber_only"
+  },
+  {
+   "_type": "url",
+   "ie_key": "Youtube",
+   "id": "Q8l1KqWsaMU",
+   "title": "Who Tries to SKIP a Free $5000 Upgrade?? - AMD $5000 Ultimate Tech Upgrade",
+   "url": "https://www.youtube.com/watch?v=Q8l1KqWsaMU",
+   "duration": 1766,
+   "view_count": 486000,
+   "timestamp": 1796317200,
+   "live_status": null,
+   "availability": null
+  }
+ ]
+}

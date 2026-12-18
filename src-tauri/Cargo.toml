@@ -1,0 +1,39 @@
+[package]
+name = "siphon"
+version = "0.3.0"
+description = "Minimal desktop video downloader built on yt-dlp and ffmpeg"
+license = "GPL-3.0-or-later"
+repository = "https://github.com/NEQSET/siphon"
+edition = "2024"
+
+[lib]
+# The `_lib` suffix keeps the library name from clashing with the binary name on Windows.
+name = "siphon_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-opener = "2"
+tauri-plugin-dialog = "2"
+# Finds and installs new versions of Siphon from its releases page.
+tauri-plugin-updater = "2.14"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["process", "io-util", "fs", "sync", "time"] }
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "stream"] }
+futures-util = "0.3"
+sha2 = "0.10"
+zip = { version = "2", default-features = false, features = ["deflate"] }
+fs4 = "0.13"
+# Local dates and times, for the stats files.
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "s"
+panic = "abort"
+strip = true

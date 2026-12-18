@@ -1,0 +1,37 @@
+{
+ "_type": "playlist",
+ "id": "UCSMOQeBJ2RAnuFungnQOxLg",
+ "title": "Blender - Shorts",
+ "channel": "Blender",
+ "channel_id": "UCSMOQeBJ2RAnuFungnQOxLg",
+ "uploader": "Blender",
+ "playlist_count": 36,
+ "extractor_key": "YoutubeTab",
+ "epoch": 1796331987,
+ "entries": [
+  {
+   "_type": "url",
+   "ie_key": "Youtube",
+   "id": "ljj8nhLYt6A",
+   "title": "Participate in Blender Fundraiser for 2027",
+   "url": "https://www.youtube.com/shorts/ljj8nhLYt6A",
+   "view_count": 14000
+  },
+  {
+   "_type": "url",
+   "ie_key": "Youtube",
+   "id": "YsKxkP_kGbE",
+   "title": "Default Cube: the Interview",
+   "url": "https://www.youtube.com/shorts/YsKxkP_kGbE",
+   "view_count": 24000
+  },
+  {
+   "_type": "url",
+   "ie_key": "Youtube",
+   "id": "EycY6jDFK74",
+   "title": "Blender on Android - #BCON26 Demo",
+   "url": "https://www.youtube.com/shorts/EycY6jDFK74",
+   "view_count": 20000
+  }
+ ]
+}

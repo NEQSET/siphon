@@ -1,0 +1,6 @@
+# The same line endings on every computer and on GitHub's build machines.
+* text=auto eol=lf
+
+*.png  binary
+*.ico  binary
+*.icns binary

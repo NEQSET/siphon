@@ -1,0 +1,926 @@
+:root {
+  --bg: #0c0c0c;
+  --panel: #131313;
+  --panel-hover: #1a1a1a;
+  --line: #242424;
+  --line-strong: #333;
+  --text: #ededed;
+  --dim: #8b8b8b;
+  --faint: #5c5c5c;
+  --accent: #c98b6b;
+  --error: #d9796a;
+  --mono: "Cascadia Mono", "Cascadia Code", Consolas, "Courier New", monospace;
+  --sans: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+/* Hidden means hidden, whatever display a rule further down gives the element. */
+[hidden] {
+  display: none !important;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 13px;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+#app {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--line-strong);
+  padding: 0 20px;
+}
+
+svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex: none;
+}
+
+/* ---------- title bar ---------- */
+
+.titlebar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 0 12px;
+  flex: none;
+}
+
+.logo {
+  display: flex;
+  align-items: center;
+  height: 34px;
+}
+
+.logo svg {
+  width: 19px;
+  height: 28px;
+  /* Clicks pass through so the logo area still drags the window. */
+  pointer-events: none;
+}
+
+.win-buttons {
+  display: flex;
+  gap: 8px;
+}
+
+/* ---------- buttons ---------- */
+
+button {
+  font: inherit;
+  color: var(--dim);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background 0.12s, color 0.12s, border-color 0.12s;
+}
+
+button:hover:not(:disabled) {
+  background: var(--panel-hover);
+  color: var(--text);
+  border-color: var(--line-strong);
+}
+
+button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.square-btn {
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+}
+
+.text-btn {
+  height: 34px;
+  padding: 0 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.text-btn.primary {
+  color: var(--bg);
+  background: var(--accent);
+  border-color: var(--accent);
+  font-weight: 700;
+}
+
+.text-btn.primary:hover:not(:disabled) {
+  background: #d99c7c;
+  border-color: #d99c7c;
+  color: var(--bg);
+}
+
+/* ---------- main ---------- */
+
+main {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  /* Let the scrollbar sit in the side margin instead of over the content. */
+  margin-right: -14px;
+  padding: 8px 14px 16px 0;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
+}
+
+.label {
+  display: block;
+  color: var(--dim);
+  font-size: 11.5px;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  margin-bottom: 10px;
+}
+
+.input-row {
+  display: flex;
+  gap: 8px;
+}
+
+input[type="text"],
+textarea {
+  flex: 1;
+  min-width: 0;
+  height: 34px;
+  padding: 0 12px;
+  font: inherit;
+  color: var(--text);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  outline: none;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+textarea {
+  height: auto;
+  min-height: 34px;
+  max-height: 140px;
+  padding: 8px 12px;
+  line-height: 1.5;
+  resize: none;
+  white-space: pre;
+  overflow-x: hidden;
+  scrollbar-width: thin;
+}
+
+input[type="text"]:focus,
+textarea:focus {
+  border-color: var(--accent);
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: var(--faint);
+}
+
+.status {
+  min-height: 18px;
+  margin-top: 8px;
+  color: var(--dim);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.status.error {
+  color: var(--error);
+}
+
+/* ---------- video card ---------- */
+
+.card {
+  margin-top: 14px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--line);
+}
+
+.card-title {
+  font-family: var(--sans);
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.2;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+.card-meta {
+  margin-top: 6px;
+  color: var(--dim);
+}
+
+.segmented {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 14px;
+  padding: 4px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.segmented button {
+  height: 28px;
+  padding: 0 11px;
+  font-size: 11.5px;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  background: transparent;
+  border-color: transparent;
+  border-radius: 7px;
+}
+
+.segmented button.selected {
+  color: var(--text);
+  background: #2e2e2e;
+  border-color: #3d3d3d;
+}
+
+.card-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.card-detail {
+  color: var(--dim);
+  font-size: 12px;
+}
+
+/* ---------- download list ---------- */
+
+.downloads {
+  margin-top: 10px;
+}
+
+/* The tally, its links and the slow-down note stay in sight while a long
+   list scrolls beneath them. */
+.list-top {
+  position: sticky;
+  /* Up over main's top padding, or the rows would show through that strip. */
+  top: -8px;
+  /* Above the rows, whose progress bars are layers of their own. */
+  z-index: 1;
+  padding-top: 8px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--line);
+}
+
+/* The tally on the left, the links as one group on the right; the group
+   drops to a line of its own when the two no longer fit side by side. */
+.list-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 12px;
+  padding-bottom: 6px;
+  line-height: 20px;
+}
+
+.list-head .label {
+  margin-bottom: 0;
+}
+
+.list-links {
+  display: flex;
+  gap: 14px;
+  margin-left: auto;
+}
+
+.slow-note {
+  margin-top: -2px;
+  padding-bottom: 8px;
+  color: var(--dim);
+  font-size: 12px;
+  line-height: 20px;
+}
+
+/* "try now" follows the sentence like one more word of it, a little apart. */
+#slow-text {
+  padding-right: 6px;
+}
+
+.slow-note .link-btn {
+  color: var(--text);
+}
+
+.row {
+  padding: 12px 0 13px;
+  border-bottom: 1px solid var(--line);
+}
+
+.row-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.row-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.row-pct {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.row-buttons {
+  display: flex;
+  gap: 4px;
+}
+
+.row-buttons button {
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border-radius: 6px;
+  background: transparent;
+  border-color: transparent;
+}
+
+.row-buttons svg {
+  width: 13px;
+  height: 13px;
+}
+
+.row-sub {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 3px;
+  color: var(--dim);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.row-sub span:first-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.row-sub span:last-child {
+  flex: none;
+}
+
+.row.failed .row-sub span:first-child {
+  color: var(--error);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.bar {
+  height: 6px;
+  margin-top: 9px;
+  background: #171a20;
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.bar-fill {
+  height: 100%;
+  width: 0;
+  background: var(--accent);
+  border-radius: 3px;
+  transition: width 0.4s linear;
+}
+
+.row.done .bar-fill {
+  opacity: 0.45;
+}
+
+.row.stopped .bar-fill,
+.row.failed .bar-fill,
+.row.queued .bar-fill {
+  background: var(--faint);
+}
+
+.row.busy .bar-fill {
+  width: 100% !important;
+  animation: pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+/* ---------- settings ---------- */
+
+.settings {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel);
+}
+
+.setting {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 58px;
+  padding: 10px 16px;
+}
+
+.setting + .setting {
+  border-top: 1px solid var(--line);
+}
+
+.setting-name {
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.setting-value {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  min-width: 0;
+  color: var(--dim);
+}
+
+.setting-path {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  direction: rtl;
+  font-size: 12px;
+}
+
+select {
+  height: 34px;
+  padding: 0 10px;
+  font: inherit;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  outline: none;
+}
+
+.hint {
+  margin: 14px 2px 0;
+  color: var(--faint);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+/* ---------- prompt (playlist question) ---------- */
+
+.prompt {
+  margin-top: 14px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel);
+}
+
+.prompt-text {
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.prompt-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+/* Controls that belong to a question, between its text and its buttons. */
+.prompt-extra {
+  margin-top: 12px;
+}
+
+/* The tick boxes for what a stats file should hold: as many columns as
+   fit, so the boxes stand under each other at any window width. */
+.ticks {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
+  gap: 9px 12px;
+}
+
+/* "all · none", in the cell after the last box. */
+.tick-links {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--faint);
+}
+
+/* ---------- footer ---------- */
+
+footer {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0 16px;
+  flex: none;
+}
+
+.folder-btn span {
+  max-width: 160px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.foot-status {
+  flex: 1;
+  min-width: 0;
+  color: var(--faint);
+  font-size: 11.5px;
+  text-align: right;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.foot-status.error {
+  color: var(--error);
+  white-space: normal;
+}
+
+#btn-settings.active {
+  color: var(--text);
+  border-color: var(--accent);
+}
+
+/* The update button: only there when a new version of Siphon is waiting.
+   The dot in its corner is what catches the eye. */
+.update-btn {
+  position: relative;
+  color: var(--accent);
+  background: #1d1613;
+  border-color: #5a4234;
+}
+
+.update-btn:hover:not(:disabled) {
+  color: #d99c7c;
+  background: #251b16;
+  border-color: var(--accent);
+}
+
+.update-btn::after {
+  content: "";
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+  /* A ring in the button's own colour keeps the dot clear of the arrow. */
+  box-shadow: 0 0 0 2px #1d1613;
+}
+
+/* "What's new" inside the update question. */
+.update-notes {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--dim);
+  font-size: 12px;
+  line-height: 1.6;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.update-notes li {
+  padding-left: 14px;
+  text-indent: -14px;
+  overflow-wrap: anywhere;
+}
+
+.update-notes li::before {
+  content: "·";
+  display: inline-block;
+  width: 14px;
+  text-indent: 0;
+  color: var(--faint);
+}
+
+.update-notes .more {
+  color: var(--faint);
+}
+
+.update-wait {
+  margin-top: 10px;
+  color: var(--accent);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.update-wait:first-child {
+  margin-top: 0;
+}
+
+/* ---------- batch additions ---------- */
+
+.label-note {
+  margin-left: 8px;
+  color: var(--faint);
+  letter-spacing: 0.4px;
+  text-transform: none;
+}
+
+.input-row {
+  align-items: flex-start;
+}
+
+.card-buttons {
+  display: flex;
+  gap: 8px;
+}
+
+.link-btn {
+  padding: 0;
+  font-size: 11.5px;
+  color: var(--dim);
+  background: none;
+  border: none;
+  white-space: nowrap;
+}
+
+.link-btn:hover:not(:disabled) {
+  background: none;
+  color: var(--text);
+  text-decoration: underline;
+}
+
+/* ---------- format row, cover tick box ---------- */
+
+.card-format-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 8px;
+}
+
+.card-format-row .segmented {
+  margin-top: 0;
+}
+
+/* A resolution the chosen format can't hold without re-encoding. */
+.segmented button.unavailable {
+  color: var(--faint);
+  text-decoration: line-through;
+}
+
+.check {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--dim);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.check.disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.check input,
+.pick input {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.card-detail.error {
+  color: var(--error);
+  line-height: 1.5;
+}
+
+/* ---------- tools row in settings ---------- */
+
+.setting-text {
+  min-width: 0;
+}
+
+.setting-note {
+  margin-top: 4px;
+  color: var(--dim);
+  font-size: 11.5px;
+  line-height: 1.5;
+}
+
+select:disabled {
+  opacity: 0.4;
+}
+
+/* ---------- channel view ---------- */
+
+/* A column that fills the main area: the name and the tabs on top, the
+   buttons at the bottom, and between them the one part that scrolls. */
+#view-channel {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding-bottom: 4px;
+}
+
+.channel-title {
+  display: flex;
+  flex: none;
+  white-space: nowrap;
+}
+
+.channel-title .label-note {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--text);
+}
+
+.channel-bar {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+}
+
+.channel-bar .segmented {
+  margin-top: 0;
+}
+
+.channel-select {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+  color: var(--faint);
+  font-size: 11.5px;
+}
+
+/* One list per tab. Only the tab that is showing takes up room. */
+.pick-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  /* As in main: the scrollbar sits in the side margin, not over the rows. */
+  margin-right: -14px;
+  padding-right: 14px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
+}
+
+.pick {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 0;
+  cursor: pointer;
+}
+
+.pick + .pick,
+.pick + .pick-end {
+  border-top: 1px solid var(--line);
+}
+
+/* Not for "select all": live or not started, members only, or already in the list. */
+.pick.dim > * {
+  opacity: 0.45;
+}
+
+.pick.blocked {
+  cursor: default;
+}
+
+/* A dark box of a fixed size: rows keep their height while pictures load,
+   and a picture that fails to load leaves nothing odd behind. */
+.thumb {
+  flex: none;
+  width: 112px;
+  height: 63px;
+  background: var(--panel);
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+/* YouTube's picture for a Short is a wide image with the upright frame in
+   the middle; cutting the sides off leaves the Short itself. */
+.thumb.short {
+  width: 36px;
+  height: 64px;
+}
+
+.thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.pick-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.pick-title {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  line-height: 1.4;
+}
+
+.pick-sub {
+  display: block;
+  margin-top: 3px;
+  color: var(--dim);
+  font-size: 12px;
+}
+
+/* What follows the rows: "load 50 more", or a line saying why there are none. */
+.pick-end {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 16px 0;
+}
+
+.pick-end:only-child {
+  padding-top: 48px;
+}
+
+.pick-note {
+  color: var(--dim);
+  font-size: 12px;
+  line-height: 1.5;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.pick-note.error {
+  color: var(--error);
+}
+
+.channel-foot {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.channel-target {
+  margin-left: auto;
+  color: var(--dim);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+/* A question whose own controls are hidden has no middle part at all. */
+.prompt-extra:has(> [hidden]) {
+  display: none;
+}

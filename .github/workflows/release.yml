@@ -1,0 +1,83 @@
+# Builds and publishes a release when a version tag (v0.3.0, v0.3.1, ...) is pushed.
+#
+# GitHub's own Windows machine builds the installer from the code in this
+# repository, signs the update file, and puts both on the Releases page
+# together with latest.json, the small file every installed Siphon reads to
+# learn that a newer version exists.
+#
+# Needs one repository secret (Settings > Secrets and variables > Actions):
+#   TAURI_SIGNING_PRIVATE_KEY   the private half of the update signing key
+# The public half is in src-tauri/tauri.conf.json. Siphon only installs
+# updates signed with this key.
+
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Build and publish
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: "./src-tauri -> target"
+
+      - name: Install dependencies
+        run: npm ci
+
+      # Stops here when the tag, the version numbers and the changelog do not agree.
+      - name: Check the version and read the release notes
+        id: notes
+        shell: bash
+        run: |
+          node scripts/release.mjs "$GITHUB_REF_NAME" > release-notes.md
+          {
+            echo "body<<SIPHON_RELEASE_NOTES_END"
+            cat release-notes.md
+            echo "SIPHON_RELEASE_NOTES_END"
+          } >> "$GITHUB_OUTPUT"
+
+      # The backend tests need the built window (dist) to compile.
+      - name: Check and build the window
+        run: npm run build
+
+      - name: Test the window code
+        run: npm test
+
+      - name: Test the backend
+        run: cargo test --locked
+        working-directory: src-tauri
+
+      - name: Build, sign and publish
+        uses: tauri-apps/tauri-action@v1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ""
+        with:
+          tagName: ${{ github.ref_name }}
+          releaseName: "Siphon __VERSION__"
+          releaseBody: ${{ steps.notes.outputs.body }}
+          releaseDraft: false
+          prerelease: false
+          uploadUpdaterJson: true
+          updaterJsonPreferNsis: true

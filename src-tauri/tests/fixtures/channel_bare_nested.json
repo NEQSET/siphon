@@ -1,0 +1,84 @@
+{
+ "_type": "playlist",
+ "id": "@BlenderOfficial",
+ "title": "Blender",
+ "channel": "Blender",
+ "channel_id": "UCSMOQeBJ2RAnuFungnQOxLg",
+ "uploader": "Blender",
+ "playlist_count": 3,
+ "extractor_key": "YoutubeTab",
+ "epoch": 1796332019,
+ "entries": [
+  {
+   "_type": "playlist",
+   "id": "UCSMOQeBJ2RAnuFungnQOxLg",
+   "title": "Blender - Videos",
+   "channel": "Blender",
+   "channel_id": "UCSMOQeBJ2RAnuFungnQOxLg",
+   "uploader": "Blender",
+   "playlist_count": null,
+   "extractor_key": "YoutubeTab",
+   "epoch": 1796332018,
+   "entries": [
+    {
+     "_type": "url",
+     "ie_key": "Youtube",
+     "id": "pvUy69I_Xuk",
+     "title": "What's New in Blender 5.3! Official Overview",
+     "url": "https://www.youtube.com/watch?v=pvUy69I_Xuk",
+     "duration": 1681,
+     "view_count": 343000,
+     "timestamp": null,
+     "live_status": null,
+     "availability": null
+    }
+   ]
+  },
+  {
+   "_type": "playlist",
+   "id": "UCSMOQeBJ2RAnuFungnQOxLg",
+   "title": "Blender - Live",
+   "channel": "Blender",
+   "channel_id": "UCSMOQeBJ2RAnuFungnQOxLg",
+   "uploader": "Blender",
+   "playlist_count": null,
+   "extractor_key": "YoutubeTab",
+   "epoch": 1796332019,
+   "entries": [
+    {
+     "_type": "url",
+     "ie_key": "Youtube",
+     "id": "x-IFZHHKrW8",
+     "title": "PAINT features + Bye 2026! | Blender Today LIVE #294",
+     "url": "https://www.youtube.com/watch?v=x-IFZHHKrW8",
+     "duration": 5011,
+     "view_count": 19000,
+     "timestamp": null,
+     "live_status": "was_live",
+     "availability": null
+    }
+   ]
+  },
+  {
+   "_type": "playlist",
+   "id": "UCSMOQeBJ2RAnuFungnQOxLg",
+   "title": "Blender - Shorts",
+   "channel": "Blender",
+   "channel_id": "UCSMOQeBJ2RAnuFungnQOxLg",
+   "uploader": "Blender",
+   "playlist_count": 36,
+   "extractor_key": "YoutubeTab",
+   "epoch": 1796332019,
+   "entries": [
+    {
+     "_type": "url",
+     "ie_key": "Youtube",
+     "id": "ljj8nhLYt6A",
+     "title": "Participate in Blender Fundraiser for 2027",
+     "url": "https://www.youtube.com/shorts/ljj8nhLYt6A",
+     "view_count": 14000
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,18 @@
+{
+ "_type": "video",
+ "id": "1790000000000000001",
+ "title": "Example Account - an example post",
+ "description": "an example post https://t.co/example",
+ "view_count": 34497181,
+ "like_count": 132093,
+ "comment_count": 825,
+ "uploader": "Example Account",
+ "upload_date": "20240515",
+ "timestamp": 1715756260,
+ "duration": 15.488,
+ "webpage_url": "https://x.com/example/status/1790000000000000000?s=20&t=abc",
+ "original_url": "https://x.com/example/status/1790000000000000000?s=20&t=abc",
+ "extractor_key": "Twitter",
+ "epoch": 1796332324,
+ "repost_count": 6757
+}
