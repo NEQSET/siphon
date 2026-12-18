@@ -305,6 +305,7 @@ index.html, src/        the window (HTML, CSS, TypeScript)
   pace.ts               slowing of large YouTube batches
   stats.ts              which downloads go into a stats file, and what a file can hold
   update.ts             what the window says about a new version of Siphon
+  errors.ts             the helper programs' errors in plain words
   youtube.ts            recognising a YouTube video in a link
   api.ts                typed calls into the backend
   format.ts             sizes, speeds, times as text

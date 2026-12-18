@@ -25,6 +25,7 @@ import type {
   VideoStats,
 } from "./api";
 import { createChannelPicker } from "./channel";
+import { isYouTubeAddress, plainError } from "./errors";
 import { formatBytes, formatDuration, formatEta, formatSpeed, qualityLabel } from "./format";
 import { createPacer, DEFAULT_PACE, isYouTubeRefusal, planStarts } from "./pace";
 import type { PaceConfig } from "./pace";
@@ -222,6 +223,15 @@ function setStatus(message: string, isError = false) {
 
 function errorText(e: unknown): string {
   return typeof e === "string" ? e : e instanceof Error ? e.message : String(e);
+}
+
+/**
+ * An error from a lookup or a download, in words for the screen (errors.ts).
+ * Anything that decides by yt-dlp's own wording, like the slowing of YouTube
+ * batches, must look at the error before it goes through here.
+ */
+function explain(message: string, youtube: boolean): string {
+  return plainError(message, { youtube, cookiesBrowser: settings.cookiesBrowser });
 }
 
 function isLink(text: string): boolean {
@@ -530,7 +540,7 @@ async function lookUp(url: string, wholePlaylist = false) {
       showCard(result, url);
     }
   } catch (e) {
-    if (token === lookupToken) setStatus(errorText(e), true);
+    if (token === lookupToken) setStatus(explain(errorText(e), isYouTubeAddress(url)), true);
   } finally {
     if (token === lookupToken) fetchButton.disabled = false;
   }
@@ -557,7 +567,12 @@ const picker = createChannelPicker({
   },
   list: async (url, tab, start) => {
     await toolsReady;
-    return api.listChannel(url, tab, start);
+    try {
+      return await api.listChannel(url, tab, start);
+    } catch (e) {
+      // Channels are YouTube's; the view shows the message as it gets it.
+      throw new Error(explain(errorText(e), true));
+    }
   },
   inList: (videoId) => {
     const target = batchTarget();
@@ -995,7 +1010,7 @@ async function startJob(job: Job) {
       persist();
       pump();
     } else {
-      failJob(job, message);
+      failJob(job, explain(message, isYouTubeAddress(job.url)));
     }
   }
 }
@@ -1119,7 +1134,7 @@ function onDownloadEvent(event: DownloadEvent) {
     } else {
       // One failure never stops the rest of the list.
       job.status = "failed";
-      job.error = event.error ?? "Download failed";
+      job.error = explain(event.error ?? "Download failed", isYouTubeAddress(job.url));
     }
     persist();
     pump();
