@@ -35,7 +35,12 @@ pub fn base(paths: &AppPaths, settings: &Settings) -> Command {
     let mut cmd = proc::hidden(paths.ytdlp());
     // Make yt-dlp talk UTF-8 so titles in any language survive the pipe.
     cmd.env("PYTHONIOENCODING", "utf-8").env("PYTHONUTF8", "1");
+    // yt-dlp and the Deno it starts keep their caches in Siphon's own folder,
+    // so that uninstalling Siphon can remove them.
+    cmd.env("DENO_DIR", paths.deno_cache());
     cmd.arg("--ignore-config")
+        .arg("--cache-dir")
+        .arg(paths.ytdlp_cache())
         .args(["--color", "never"])
         .args(["--encoding", "utf-8"])
         .arg("--js-runtimes")

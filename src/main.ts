@@ -1732,6 +1732,44 @@ function setupAppUpdate() {
   window.setInterval(() => void lookForAppUpdate(false), RECHECK_MS);
 }
 
+// ---------------------------------------------------------------- uninstall
+
+const UNINSTALL_QUESTION =
+  "Uninstall Siphon? The uninstaller opens and Siphon closes. " +
+  "It removes everything Siphon put on this PC; your downloaded videos and stats files stay.";
+
+/** The "uninstall Siphon" link in the settings. The uninstaller itself asks once more. */
+function askAboutUninstall() {
+  showView("main");
+  // Pressed a second time: the question is there already.
+  if (prompts.some((waiting) => waiting.text === UNINSTALL_QUESTION)) return;
+  ask(
+    {
+      text: UNINSTALL_QUESTION,
+      actions: [
+        { label: "open the uninstaller", run: () => void openUninstaller() },
+        { label: "cancel", run: () => {} },
+      ],
+    },
+    { front: true },
+  );
+}
+
+async function openUninstaller() {
+  try {
+    await persist();
+    await api.uninstallApp();
+  } catch (e) {
+    setStatus(errorText(e), true);
+  }
+}
+
+/** The link is only there for an installed copy: one built from the source has no uninstaller. */
+async function setupUninstall() {
+  $("btn-uninstall").onclick = askAboutUninstall;
+  $("uninstall-row").hidden = !(await api.canUninstall().catch(() => false));
+}
+
 // ---------------------------------------------------------------- settings
 
 function fillSelect(select: HTMLSelectElement, values: string[], label: (v: string) => string) {
@@ -1804,6 +1842,7 @@ async function main() {
   startToolSetup();
   await restore();
   setupAppUpdate();
+  void setupUninstall();
 
   fetchButton.onclick = submit;
   urlInput.oninput = resizeInput;

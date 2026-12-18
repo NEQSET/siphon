@@ -1,6 +1,6 @@
 [package]
 name = "siphon"
-version = "0.3.1"
+version = "0.3.2"
 description = "Minimal desktop video downloader built on yt-dlp and ffmpeg"
 license = "GPL-3.0-or-later"
 repository = "https://github.com/NEQSET/siphon"

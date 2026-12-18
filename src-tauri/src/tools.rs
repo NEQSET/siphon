@@ -325,27 +325,29 @@ async fn install_missing(app: &AppHandle, paths: &AppPaths) -> Result<(), String
 }
 
 /// First line of a program's version output.
-async fn version_line(program: &Path, flag: &str) -> String {
-    match proc::hidden(program).arg(flag).output().await {
+async fn version_line(paths: &AppPaths, program: &Path, flag: &str) -> String {
+    // Deno is told where its own folder is even for this, so that it never
+    // makes one in the user's profile.
+    match proc::hidden(program).env("DENO_DIR", paths.deno_cache()).arg(flag).output().await {
         Ok(out) => String::from_utf8_lossy(&out.stdout).lines().next().unwrap_or("").trim().to_string(),
         Err(_) => String::new(),
     }
 }
 
 async fn ytdlp_version(paths: &AppPaths) -> String {
-    version_line(&paths.ytdlp(), "--version").await
+    version_line(paths, &paths.ytdlp(), "--version").await
 }
 
 /// "deno 2.5.4 (stable, ...)" -> "2.5.4"
 async fn deno_version(paths: &AppPaths) -> String {
-    let line = version_line(&paths.deno(), "--version").await;
+    let line = version_line(paths, &paths.deno(), "--version").await;
     line.split_whitespace().nth(1).unwrap_or("").to_string()
 }
 
 /// "ffmpeg version N-121700-gabc123-20261113 Copyright..." -> "2026-11-13 build".
 /// Falls back to the raw version text for builds named differently.
 async fn ffmpeg_version(paths: &AppPaths) -> String {
-    let line = version_line(&paths.ffmpeg(), "-version").await;
+    let line = version_line(paths, &paths.ffmpeg(), "-version").await;
     let raw = line.split_whitespace().nth(2).unwrap_or("").to_string();
     match raw.rsplit('-').next() {
         Some(d) if d.len() == 8 && d.chars().all(|c| c.is_ascii_digit()) => {
@@ -359,7 +361,7 @@ async fn ffmpeg_version(paths: &AppPaths) -> String {
 async fn update_ytdlp(app: &AppHandle, paths: &AppPaths, notes: &mut Vec<String>) {
     report(app, "checking yt-dlp", None);
     let before = ytdlp_version(paths).await;
-    let run = proc::hidden(paths.ytdlp()).arg("-U").output();
+    let run = proc::hidden(paths.ytdlp()).arg("--cache-dir").arg(paths.ytdlp_cache()).arg("-U").output();
     if tokio::time::timeout(Duration::from_secs(120), run).await.is_err() {
         notes.push("yt-dlp: update check timed out".into());
         return;

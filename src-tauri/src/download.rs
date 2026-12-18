@@ -9,6 +9,8 @@
 //! Stopping never deletes the partial file, so starting the same link
 //! again continues where it left off.
 
+// WORK_FOLDER is the hidden folder, inside the download folder, that holds work in progress.
+use crate::leftovers::{self, WORK_FOLDER};
 use crate::settings;
 use crate::ytdlp::{self, MP4_AUDIO, MP4_VIDEO, WEBM_AUDIO, WEBM_VIDEO};
 use crate::{AppState, proc};
@@ -27,8 +29,6 @@ use tokio::io::{AsyncBufReadExt, AsyncRead, BufReader};
 const OUTPUT_TEMPLATE: &str = "%(title).150B [%(id)s]%(height& {}p|)s.%(ext)s";
 /// Thumbnails are saved as "Title [id].jpg".
 const THUMBNAIL_TEMPLATE: &str = "%(title).150B [%(id)s].%(ext)s";
-/// Hidden folder, inside the download folder, that holds work in progress.
-const WORK_FOLDER: &str = ".siphon-partial";
 
 const PROGRESS_TEMPLATE: &str = "download:PRG|%(progress.downloaded_bytes)s|%(progress.total_bytes)s|%(progress.total_bytes_estimate)s|%(progress.speed)s|%(progress.eta)s|%(info.vcodec)s|%(info.acodec)s";
 const POSTPROCESS_TEMPLATE: &str = "postprocess:PP|%(progress.status)s|%(progress.postprocessor)s";
@@ -286,6 +286,10 @@ pub async fn start_download(
     let disk_checked = check_disk(&dir, approx_bytes)?;
     let work = work_dir(&dir, &url, &quality, &format, cover);
     prepare_work_dir(&work).map_err(|e| format!("Could not use the download folder: {e}"))?;
+    // So that uninstalling Siphon can clear this folder too.
+    if let Some(parent) = work.parent() {
+        leftovers::note_work_folder(&state.paths, parent);
+    }
 
     let mut cmd = ytdlp::base(&state.paths, &settings);
     cmd.args(["--no-playlist", "--windows-filenames", "--no-mtime"])

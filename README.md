@@ -218,7 +218,8 @@ This is a precaution, not a guarantee: YouTube does not publish its limits.
 ## Settings
 
 Siphon's version and its update check, the download folder, default quality, default
-format, browser cookies, and a button to check the helper programs for updates.
+format, browser cookies, a button to check the helper programs for updates, and a link
+to uninstall Siphon.
 
 Cookies are read from the chosen browser by yt-dlp at download time and are never saved
 by this app. Chrome and Edge often block this on Windows; Firefox works reliably. Leave
@@ -231,6 +232,7 @@ your account.
 | --- | --- |
 | Siphon itself | `%LOCALAPPDATA%\Siphon`, unless you pick another folder when installing |
 | yt-dlp, ffmpeg, Deno | `%LOCALAPPDATA%\Siphon\bin` |
+| What yt-dlp and Deno keep between runs | `%LOCALAPPDATA%\Siphon\cache` |
 | Settings and the saved download list | `%APPDATA%\Siphon` |
 | Downloads and stats files | Your Windows Downloads folder, unless changed in settings |
 | Work in progress | A hidden `.siphon-partial` folder inside the download folder |
@@ -250,9 +252,24 @@ The window may only load its own files and pictures from YouTube's thumbnail ser
 (a Content Security Policy in `src-tauri/tauri.conf.json`); scripts that are not part
 of the app cannot run in it.
 
-**Uninstalling** (Windows Settings > Apps > Installed apps > Siphon > Uninstall) removes
-Siphon and its helper programs. Tick "Delete the application data" there to remove
-the settings and the saved download list as well. Your downloads are never touched.
+## Uninstalling
+
+Use the "uninstall Siphon" link at the bottom of Siphon's settings, or Windows
+Settings > Apps > Installed apps > Siphon > Uninstall. Both open the same uninstaller.
+
+It removes everything Siphon put on the PC: the program, its helper programs and their
+caches, the settings and the saved download list, the window's stored data, the hidden
+folders with unfinished downloads, and what updates left in the temporary folder.
+
+- **Your downloaded videos and stats files are never touched.**
+- Tick **"Keep my settings and download list"** in the uninstaller if you plan to
+  install Siphon again. Unfinished downloads are kept with them.
+- Updating Siphon removes nothing of yours.
+
+Versions before 0.3.2 let yt-dlp and Deno keep a little data in two shared folders of
+the Windows profile (`%USERPROFILE%\.cache\yt-dlp` and `%LOCALAPPDATA%\deno`).
+Other programs may use those folders too, so the uninstaller leaves them alone; if
+nothing else on the PC uses yt-dlp or Deno, they can be deleted by hand.
 
 ## Building from source
 
@@ -321,8 +338,9 @@ src-tauri/src/          the backend (Rust)
   settings.rs           the settings
   paths.rs              where files are kept
   proc.rs               running helper programs without a console window
+  leftovers.rs          keeping track of what an uninstall has to clear
 src-tauri/tests/        sample yt-dlp answers used by the backend tests
-src-tauri/windows/      extra steps for the installer (clean-up on uninstall)
+src-tauri/windows/      the uninstaller's clean-up, and the installer's English texts
 scripts/release.mjs     checks a release before it is built, reads its notes
 .github/workflows/      the tests, and the build of each release
 ```

@@ -228,4 +228,8 @@ export const api = {
   checkAppUpdate: () => invoke<AppUpdate | null>("check_app_update"),
   /** Fetch and install the version found by the last check. Siphon closes when it works. */
   installAppUpdate: () => invoke<void>("install_app_update"),
+  /** Whether this copy was installed and so has an uninstaller. */
+  canUninstall: () => invoke<boolean>("can_uninstall"),
+  /** Open the uninstaller. Siphon closes when it works. */
+  uninstallApp: () => invoke<void>("uninstall_app"),
 };

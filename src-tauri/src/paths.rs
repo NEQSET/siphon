@@ -8,6 +8,11 @@ use tauri::{AppHandle, Manager};
 pub struct AppPaths {
     /// Downloaded helper programs (yt-dlp, ffmpeg, deno): %LOCALAPPDATA%\<App>\bin
     pub bin: PathBuf,
+    /// What the helper programs keep between runs: %LOCALAPPDATA%\<App>\cache.
+    /// Left to themselves they write into shared folders of the user's
+    /// profile, which an uninstall could not clear without touching other
+    /// programs' data.
+    pub cache: PathBuf,
     /// Settings and the saved download list: %APPDATA%\<App>
     pub config: PathBuf,
 }
@@ -23,6 +28,7 @@ impl AppPaths {
         let config = app.path().config_dir().map_err(|e| e.to_string())?;
         Ok(Self {
             bin: local.join(&name).join("bin"),
+            cache: local.join(&name).join("cache"),
             config: config.join(&name),
         })
     }
@@ -41,6 +47,21 @@ impl AppPaths {
 
     pub fn deno(&self) -> PathBuf {
         self.bin.join("deno.exe")
+    }
+
+    pub fn ytdlp_cache(&self) -> PathBuf {
+        self.cache.join("yt-dlp")
+    }
+
+    /// Deno's own folder (DENO_DIR).
+    pub fn deno_cache(&self) -> PathBuf {
+        self.cache.join("deno")
+    }
+
+    /// The folders holding unfinished downloads, one to a line, for the
+    /// uninstaller to clear (see download.rs and windows/hooks.nsh).
+    pub fn work_folders_file(&self) -> PathBuf {
+        self.config.join("work-folders.txt")
     }
 
     pub fn settings_file(&self) -> PathBuf {

@@ -4,6 +4,7 @@
 
 mod channel;
 mod download;
+mod leftovers;
 mod paths;
 mod proc;
 mod settings;
@@ -60,6 +61,35 @@ fn save_finished(state: State<'_, AppState>, rows: Value) -> Result<(), String> 
     std::fs::write(state.paths.finished_file(), json).map_err(|e| e.to_string())
 }
 
+/// The uninstaller that the installer put next to the program. A copy that
+/// was never installed, such as one built from the source, has none.
+fn uninstaller() -> Option<std::path::PathBuf> {
+    let program = std::env::current_exe().ok()?;
+    let path = program.parent()?.join("uninstall.exe");
+    path.is_file().then_some(path)
+}
+
+/// Whether the settings can offer to uninstall this copy.
+#[tauri::command]
+fn can_uninstall() -> bool {
+    uninstaller().is_some()
+}
+
+/// Open the uninstaller and close Siphon, which it cannot remove while it
+/// runs. The uninstaller asks once more before it removes anything.
+#[tauri::command]
+fn uninstall_app(app: tauri::AppHandle, state: State<'_, AppState>) -> Result<(), String> {
+    let Some(path) = uninstaller() else {
+        return Err("This copy of Siphon was not installed, so there is no uninstaller. Delete its folder instead.".into());
+    };
+    state.jobs.kill_all();
+    std::process::Command::new(&path)
+        .spawn()
+        .map_err(|e| format!("Could not open the uninstaller: {e}"))?;
+    app.exit(0);
+    Ok(())
+}
+
 /// Show the download folder in File Explorer.
 #[tauri::command]
 fn open_download_folder(app: tauri::AppHandle, state: State<'_, AppState>) -> Result<(), String> {
@@ -81,6 +111,9 @@ pub fn run() {
             app.handle().plugin(tauri_plugin_updater::Builder::new().build())?;
             app.manage(update::PendingUpdate::default());
             let paths = AppPaths::resolve(app.handle())?;
+            // What earlier updates left in the temporary folder goes now, off to the side.
+            let product = app.config().product_name.clone().unwrap_or_default();
+            std::thread::spawn(move || leftovers::remove_old_update_folders(&product));
             app.manage(AppState {
                 paths,
                 jobs: download::Jobs::default(),
@@ -110,6 +143,8 @@ pub fn run() {
             load_finished,
             save_finished,
             open_download_folder,
+            can_uninstall,
+            uninstall_app,
             update::app_version,
             update::check_app_update,
             update::install_app_update,
