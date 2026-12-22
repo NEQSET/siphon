@@ -7,19 +7,21 @@
 //! files can never overwrite or delete a file from another.
 //!
 //! Stopping never deletes the partial file, so starting the same link
-//! again continues where it left off.
+//! again continues where it left off. Only taking a download off the list
+//! does (`discard_partials`).
 
 // WORK_FOLDER is the hidden folder, inside the download folder, that holds work in progress.
 use crate::leftovers::{self, WORK_FOLDER};
 use crate::settings;
 use crate::ytdlp::{self, MP4_AUDIO, MP4_VIDEO, WEBM_AUDIO, WEBM_VIDEO};
 use crate::{AppState, proc};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use sha2::{Digest, Sha256};
 use std::path::{Path, PathBuf};
 use std::process::Stdio;
 use std::sync::Mutex;
+use std::time::Duration;
 use tauri::{AppHandle, Emitter, Manager, State};
 use tokio::io::{AsyncBufReadExt, AsyncRead, BufReader};
 
@@ -35,12 +37,28 @@ const POSTPROCESS_TEMPLATE: &str = "postprocess:PP|%(progress.status)s|%(progres
 const DONE_TEMPLATE: &str = "after_move:DONE|%(filepath)s";
 const THUMBNAIL_DONE_TEMPLATE: &str = "after_video:DONE|%(thumbnails.-1.filepath)s";
 
+/// The window takes this as "try again shortly": a download that was just
+/// stopped needs a moment to let go of its files.
+const ALREADY_RUNNING: &str = "This download is already running";
+
 /// Free space kept in reserve on top of the estimate.
 const DISK_MARGIN: u64 = 500 * 1024 * 1024;
+
+/// How often, and how far apart, deleting partial data is tried. A download
+/// that was just stopped needs a moment to let go of its files.
+const DISCARD_TRIES: u32 = 20;
+
+/// The same for moving a finished file: a virus scanner likes to look at a
+/// new file first.
+const MOVE_TRIES: u32 = 20;
+const MOVE_PAUSE: Duration = Duration::from_millis(500);
+const DISCARD_PAUSE: Duration = Duration::from_millis(500);
 
 struct Job {
     pid: u32,
     cancelled: bool,
+    /// Its working folder, which no other download may use meanwhile.
+    work: PathBuf,
 }
 
 /// Downloads that are currently running, by id.
@@ -56,8 +74,33 @@ impl Jobs {
         }
     }
 
+    /// Put a download on the list, unless it or another one with the same
+    /// working folder is there already.
+    fn add(&self, id: String, job: Job) -> bool {
+        let mut jobs = self.0.lock().unwrap();
+        if jobs.contains_key(&id) || jobs.values().any(|other| other.work == job.work) {
+            return false;
+        }
+        jobs.insert(id, job);
+        true
+    }
+
     pub fn is_empty(&self) -> bool {
         self.0.lock().unwrap().is_empty()
+    }
+
+    /// Put a working folder out of reach of any download by giving it
+    /// another name. None when a download is using it.
+    fn set_aside(&self, work: &Path) -> Option<PathBuf> {
+        let jobs = self.0.lock().unwrap();
+        if jobs.values().any(|job| job.work == work) {
+            return None;
+        }
+        let aside = work.with_extension("gone");
+        // Left over from a time it could not be deleted whole.
+        let _ = std::fs::remove_dir_all(&aside);
+        std::fs::rename(work, &aside).ok()?;
+        Some(aside)
     }
 }
 
@@ -164,12 +207,15 @@ fn cover_args() -> Vec<String> {
     ["--embed-thumbnail", "--convert-thumbnails", "jpg"].map(String::from).to_vec()
 }
 
-/// The working folder for one download. It is derived from what is being
-/// downloaded, so resuming the same link finds its partial files again.
-fn work_dir(dir: &Path, url: &str, quality: &str, format: &str, cover: bool) -> PathBuf {
+/// The name of the working folder for one download. It is derived from what
+/// is being downloaded, so resuming the same link finds its partial files again.
+fn work_key(url: &str, quality: &str, format: &str, cover: bool) -> String {
     let digest = Sha256::digest(format!("{url}|{quality}|{format}|{cover}"));
-    let key: String = digest.iter().take(8).map(|b| format!("{b:02x}")).collect();
-    dir.join(WORK_FOLDER).join(key)
+    digest.iter().take(8).map(|b| format!("{b:02x}")).collect()
+}
+
+fn work_dir(dir: &Path, url: &str, quality: &str, format: &str, cover: bool) -> PathBuf {
+    dir.join(WORK_FOLDER).join(work_key(url, quality, format, cover))
 }
 
 /// Create the working folder, hiding its parent from normal folder views.
@@ -276,23 +322,29 @@ pub async fn start_download(
     }
     let kind = kind_of(&quality, &format)?;
     if kind == Kind::Video && cover && format == "webm" {
-        return Err("WebM files can't hold a cover image. Choose MP4 or MKV, or untick cover.".into());
+        return Err("WebM can't hold a cover. Choose MP4 or MKV.".into());
     }
     if state.jobs.0.lock().unwrap().contains_key(&id) {
-        return Err("This download is already running".into());
+        return Err(ALREADY_RUNNING.into());
     }
 
     let (settings, dir) = settings::download_folder(&app, &state.paths)?;
     let disk_checked = check_disk(&dir, approx_bytes)?;
     let work = work_dir(&dir, &url, &quality, &format, cover);
+    // Two copies of one download would write over each other's files.
+    if state.jobs.0.lock().unwrap().values().any(|job| job.work == work) {
+        return Err(ALREADY_RUNNING.into());
+    }
     prepare_work_dir(&work).map_err(|e| format!("Could not use the download folder: {e}"))?;
     // So that uninstalling Siphon can clear this folder too.
     if let Some(parent) = work.parent() {
         leftovers::note_work_folder(&state.paths, parent);
     }
 
-    let mut cmd = ytdlp::base(&state.paths, &settings);
-    cmd.args(["--no-playlist", "--windows-filenames", "--no-mtime"])
+    let (address, item) = ytdlp::split_item(&url);
+    let mut cmd = ytdlp::command(&state.paths, &settings, address).await;
+    cmd.args(ytdlp::single_video_args(item))
+        .args(["--windows-filenames", "--no-mtime"])
         .arg("-P")
         .arg(&work)
         .args(["-o", OUTPUT_TEMPLATE])
@@ -307,18 +359,19 @@ pub async fn start_download(
         .args(["--progress-template", POSTPROCESS_TEMPLATE])
         .args(selection_args(kind, &quality, &format, cover))
         .arg("--")
-        .arg(&url)
+        .arg(address)
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
 
-    let child = cmd.spawn().map_err(|e| format!("Could not start yt-dlp: {e}"))?;
+    let child = proc::spawn(&mut cmd).await.map_err(|e| format!("Could not start yt-dlp: {e}"))?;
     let pid = child.id().ok_or("yt-dlp exited immediately")?;
-    state
-        .jobs
-        .0
-        .lock()
-        .unwrap()
-        .insert(id.clone(), Job { pid, cancelled: false });
+    let job = Job { pid, cancelled: false, work: work.clone() };
+    // Starting took a moment, in which the same download may have been
+    // stopped and started again: the first one to get here goes on.
+    if !state.jobs.add(id.clone(), job) {
+        proc::kill_tree(pid).await;
+        return Err(ALREADY_RUNNING.into());
+    }
 
     let job = RunningJob { id, kind, format, dir, work };
     tauri::async_runtime::spawn(run_job(app.clone(), job, child));
@@ -391,10 +444,10 @@ fn explain_error(error: Option<String>, kind: Kind, format: &str) -> String {
     if error.contains("Requested format is not available") {
         return match kind {
             Kind::Video => format!(
-                "This video isn't available as {} without re-encoding. Choose another format.",
+                "Not available as {}. Paste the link again and choose another format.",
                 format.to_uppercase()
             ),
-            _ => "This link has no audio to download".into(),
+            _ => "No audio at that link".into(),
         };
     }
     error
@@ -457,7 +510,15 @@ async fn run_job(app: AppHandle, job: RunningJob, mut child: tokio::process::Chi
     // Hand the finished file over to the download folder.
     let mut final_path: Option<PathBuf> = None;
     if ok {
-        match path.as_deref().map(|p| move_to_downloads(Path::new(p), &dir)) {
+        let mut moved = path.as_deref().map(|p| move_to_downloads(Path::new(p), &dir));
+        for _ in 1..MOVE_TRIES {
+            if !matches!(moved, Some(Err(_))) {
+                break;
+            }
+            tokio::time::sleep(MOVE_PAUSE).await;
+            moved = path.as_deref().map(|p| move_to_downloads(Path::new(p), &dir));
+        }
+        match moved {
             Some(Ok(moved)) => {
                 final_path = Some(moved);
                 tidy_work_dir(&work);
@@ -488,6 +549,56 @@ async fn run_job(app: AppHandle, job: RunningJob, mut child: tokio::process::Chi
     );
 }
 
+/// A download that has left the list, named by what its working folder is made from.
+#[derive(Deserialize)]
+pub struct Discarded {
+    url: String,
+    quality: String,
+    format: String,
+    cover: bool,
+}
+
+/// Delete what unfinished downloads that were taken off the list have on
+/// disk. One that is running (again) keeps its files.
+#[tauri::command]
+pub async fn discard_partials(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    downloads: Vec<Discarded>,
+) -> Result<(), String> {
+    let dir = PathBuf::from(settings::load(&app, &state.paths).download_dir);
+    if !dir.is_absolute() {
+        return Ok(());
+    }
+    let folders = leftovers::work_folders(&state.paths, &dir);
+    let mut left: Vec<PathBuf> = downloads
+        .iter()
+        .map(|d| work_key(&d.url, &d.quality, &d.format, d.cover))
+        .flat_map(|key| folders.iter().map(move |folder| folder.join(&key)))
+        .collect();
+    for _ in 0..DISCARD_TRIES {
+        left.retain(|work| work.is_dir() && !discard(&state.jobs, work));
+        if left.is_empty() {
+            break;
+        }
+        tokio::time::sleep(DISCARD_PAUSE).await;
+    }
+    Ok(())
+}
+
+/// Delete one working folder; false when it is still in use.
+fn discard(jobs: &Jobs, work: &Path) -> bool {
+    let Some(aside) = jobs.set_aside(work) else {
+        return false;
+    };
+    let _ = std::fs::remove_dir_all(&aside);
+    if let Some(parent) = work.parent() {
+        // Goes only when it is empty.
+        let _ = std::fs::remove_dir(parent);
+    }
+    true
+}
+
 /// Stop a running download. The partial file is kept for resuming.
 #[tauri::command]
 pub async fn cancel_download(state: State<'_, AppState>, id: String) -> Result<(), String> {
@@ -502,4 +613,38 @@ pub async fn cancel_download(state: State<'_, AppState>, id: String) -> Result<(
         proc::kill_tree(pid).await;
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn partial_data_goes_unless_its_download_runs() {
+        let dir = std::env::temp_dir().join(format!("siphon-discard-test-{}", std::process::id()));
+        let url = "https://example.com/v";
+        let work = work_dir(&dir, url, "720", "mp4", false);
+        let other = work_dir(&dir, url, "1080", "mp4", false);
+        for folder in [&work, &other] {
+            std::fs::create_dir_all(folder).unwrap();
+            std::fs::write(folder.join("Video.part"), "data").unwrap();
+        }
+        std::fs::write(dir.join("Finished.mp4"), "video").unwrap();
+
+        let jobs = Jobs::default();
+        assert!(jobs.add("a".into(), Job { pid: 0, cancelled: false, work: work.clone() }));
+        assert!(!discard(&jobs, &work));
+        assert!(work.join("Video.part").is_file());
+
+        jobs.0.lock().unwrap().clear();
+        assert!(discard(&jobs, &work));
+        assert!(!work.exists());
+        assert!(other.join("Video.part").is_file());
+
+        assert!(discard(&jobs, &other));
+        // The hidden folder is gone with its last download, the videos are not.
+        assert!(!dir.join(WORK_FOLDER).exists());
+        assert!(dir.join("Finished.mp4").is_file());
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
 }

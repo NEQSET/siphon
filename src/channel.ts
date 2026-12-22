@@ -5,6 +5,7 @@
 
 import type { ChannelPage, ChannelTab, ChannelVideo } from "./api";
 import { formatCount, formatDuration } from "./format";
+import { pictureOf, timeTag } from "./thumbs";
 
 export interface ChannelPickerHost {
   /** "1080p MP4": what ticked videos will be downloaded as. */
@@ -22,7 +23,9 @@ export interface ChannelPickerHost {
 /** The tabs in the order YouTube shows them. */
 const TABS: ChannelTab[] = ["videos", "shorts", "live"];
 
-/** What each tab holds, for "This channel has no …". */
+const TAB_NAMES: Record<ChannelTab, string> = { videos: "Videos", shorts: "Shorts", live: "Live" };
+
+/** What each tab holds, for "No … on this channel". */
 const CONTENTS: Record<ChannelTab, string> = { videos: "videos", shorts: "shorts", live: "live streams" };
 
 interface Row {
@@ -56,7 +59,7 @@ interface TabState {
   /** What follows the rows: a note, a button, both or nothing. */
   end: HTMLElement;
   note: HTMLElement;
-  /** "load 50 more", or "try again" after a failure. */
+  /** "Load 50 more", or "Try again" after a failure. */
   more: HTMLButtonElement;
 }
 
@@ -186,11 +189,11 @@ export function createChannelPicker(host: ChannelPickerHost): {
     for (const tab of TABS) {
       const count = state[tab].ticked.size;
       total += count;
-      chips[tab].textContent = count > 0 ? `${tab} ${count}` : tab;
+      chips[tab].textContent = count > 0 ? `${TAB_NAMES[tab]} ${count}` : TAB_NAMES[tab];
       chips[tab].classList.toggle("selected", tab === current);
     }
     addButton.disabled = total === 0;
-    addButton.textContent = total === 0 ? "add videos" : `add ${total} ${total === 1 ? "video" : "videos"}`;
+    addButton.textContent = total === 0 ? "Add" : `Add ${total}`;
   }
 
   /** What follows a tab's rows: a note, a button, both or nothing. */
@@ -199,16 +202,16 @@ export function createChannelPicker(host: ChannelPickerHost): {
     let message = "";
     let button = "";
     if (missing || (loaded && rows.size === 0 && nextStart === null)) {
-      message = `This channel has no ${CONTENTS[tab]}.`;
+      message = `No ${CONTENTS[tab]} on this channel`;
     } else if (!loaded) {
       if (loading) {
-        message = "reading channel…";
+        message = "Reading…";
       } else if (error !== null) {
         message = error;
-        button = "try again";
+        button = "Try again";
       }
     } else if (nextStart !== null) {
-      button = loading ? "loading…" : moreError ? "couldn't load more · try again" : `load ${pageSize} more`;
+      button = loading ? "Loading…" : moreError ? "Didn't work · Try again" : `Load ${pageSize} more`;
     }
     note.textContent = message;
     note.hidden = message === "";
@@ -291,18 +294,8 @@ export function createChannelPicker(host: ChannelPickerHost): {
 
     const thumb = document.createElement("span");
     thumb.className = tab === "shorts" ? "thumb short" : "thumb";
-    const image = document.createElement("img");
-    image.loading = "lazy";
-    image.decoding = "async";
-    image.referrerPolicy = "no-referrer";
-    image.alt = "";
-    // A picture that fails to load is hidden, which leaves the dark box
-    // instead of a broken-image mark.
-    image.onerror = () => {
-      image.hidden = true;
-    };
-    image.src = video.thumbnail;
-    thumb.append(image);
+    thumb.append(pictureOf(video.thumbnail));
+    if (video.duration) thumb.append(timeTag(formatDuration(video.duration)));
 
     const text = document.createElement("span");
     text.className = "pick-text";
@@ -332,7 +325,6 @@ export function createChannelPicker(host: ChannelPickerHost): {
       video.blocked,
       video.membersOnly ? "members only" : null,
       row.inList ? "in list" : null,
-      video.duration ? formatDuration(video.duration) : null,
       video.views === null ? null : `${formatCount(video.views)} ${video.views === 1 ? "view" : "views"}`,
       video.age,
     ]
@@ -370,11 +362,11 @@ export function createChannelPicker(host: ChannelPickerHost): {
         return;
       }
     }
-    throw new Error("That channel has no videos, shorts or live streams.");
+    throw new Error("Nothing on that channel yet");
   }
 
   function refresh() {
-    targetLine.textContent = `as ${host.targetLabel()}`;
+    targetLine.textContent = host.targetLabel();
     for (const tab of TABS) {
       for (const row of state[tab].rows.values()) markRow(row);
     }

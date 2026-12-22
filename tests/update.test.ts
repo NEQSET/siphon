@@ -71,17 +71,19 @@ test("the update waits for running downloads, not for waiting ones", () => {
   assert.match(updateBlocker(3) ?? "", /^3 downloads are still running\./);
 });
 
-test("the question names both versions", () => {
+test("the question names the new version", () => {
   const text = updateQuestion(UPDATE);
-  assert.match(text, /^Siphon 0\.3\.1 is available \(you have 0\.3\.0\)\./);
-  assert.match(text, /download list is kept/);
+  assert.match(text, /^Siphon 0\.3\.1 is ready\./);
+  assert.match(text, /list is kept/);
+  // The copy from the ZIP file does not install anything.
+  assert.match(updateQuestion(UPDATE, true), /new ZIP/);
   assert.equal(updateTitle(UPDATE), "Update to Siphon 0.3.1");
 });
 
 test("the settings line says what is known about new versions", () => {
-  assert.equal(versionNote("0.3.0", "idle"), "version 0.3.0");
-  assert.equal(versionNote("0.3.0", "checking"), "version 0.3.0 · checking…");
-  assert.equal(versionNote("0.3.0", "current"), "version 0.3.0 · up to date");
-  assert.equal(versionNote("0.3.0", UPDATE), "version 0.3.0 · 0.3.1 is available");
-  assert.equal(versionNote("0.3.0", { failed: "no connection" }), "version 0.3.0 · could not check: no connection");
+  assert.equal(versionNote("0.3.0", "idle"), "Siphon 0.3.0");
+  assert.equal(versionNote("0.3.0", "checking"), "Siphon 0.3.0 · checking…");
+  assert.equal(versionNote("0.3.0", "current"), "Siphon 0.3.0 · up to date");
+  assert.equal(versionNote("0.3.0", UPDATE), "Siphon 0.3.0 · 0.3.1 is available");
+  assert.equal(versionNote("0.3.0", { failed: "no connection" }), "Siphon 0.3.0 · could not check: no connection");
 });

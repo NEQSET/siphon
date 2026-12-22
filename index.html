@@ -12,15 +12,15 @@
       <header class="titlebar" data-tauri-drag-region>
         <div class="logo" data-tauri-drag-region>
           <svg viewBox="272 220 480 700" aria-label="Siphon">
-            <path d="M342 557 V375 A85 85 0 0 1 427 290 H597 A85 85 0 0 1 682 375 V690" fill="none" stroke="#ededed" stroke-width="100" stroke-linecap="round" />
-            <circle cx="682" cy="842" r="58" fill="#c98b6b" stroke="none" />
+            <path d="M342 557 V375 A85 85 0 0 1 427 290 H597 A85 85 0 0 1 682 375 V690" fill="none" stroke="#f2f2f3" stroke-width="100" stroke-linecap="round" />
+            <circle cx="682" cy="842" r="58" fill="#d08f6c" stroke="none" />
           </svg>
         </div>
         <div class="win-buttons">
-          <button id="btn-min" class="square-btn" title="Minimize" aria-label="Minimize">
+          <button id="btn-min" class="win-btn" title="Minimize" aria-label="Minimize">
             <svg viewBox="0 0 16 16"><path d="M4 8h8" /></svg>
           </button>
-          <button id="btn-close" class="square-btn" title="Close" aria-label="Close">
+          <button id="btn-close" class="win-btn close" title="Close" aria-label="Close">
             <svg viewBox="0 0 16 16"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7" /></svg>
           </button>
         </div>
@@ -28,12 +28,11 @@
 
       <main id="view-main">
         <section class="paste">
-          <label class="label" for="url">Paste link <span class="label-note">one per line for a batch</span></label>
-          <div class="input-row">
-            <textarea id="url" rows="1" spellcheck="false" autocomplete="off" placeholder="https://"></textarea>
-            <button id="btn-fetch" class="text-btn">fetch</button>
+          <div class="paste-box">
+            <textarea id="url" rows="1" spellcheck="false" autocomplete="off" aria-label="Links" placeholder="Paste a link, or several"></textarea>
+            <button id="btn-fetch" class="text-btn">Fetch</button>
           </div>
-          <div id="status" class="status"></div>
+          <div id="status" class="status" role="status"></div>
         </section>
 
         <section id="prompt" class="prompt" hidden>
@@ -43,21 +42,26 @@
         </section>
 
         <section id="card" class="card" hidden>
-          <div id="card-title" class="card-title"></div>
-          <div id="card-meta" class="card-meta"></div>
+          <div class="card-head">
+            <div id="card-thumb" class="thumb card-thumb"></div>
+            <div class="card-text">
+              <div id="card-title" class="card-title"></div>
+              <div id="card-meta" class="card-meta"></div>
+            </div>
+          </div>
           <div id="card-qualities" class="segmented"></div>
           <div id="card-format-row" class="card-format-row">
             <div id="card-formats" class="segmented"></div>
             <label id="cover-label" class="check">
               <input id="chk-cover" type="checkbox" />
-              <span>cover</span>
+              <span>Cover</span>
             </label>
           </div>
           <div class="card-actions">
             <div id="card-detail" class="card-detail"></div>
             <div class="card-buttons">
-              <button id="btn-playlist" class="text-btn" hidden>whole playlist…</button>
-              <button id="btn-download" class="text-btn primary">download</button>
+              <button id="btn-playlist" class="text-btn" hidden>Whole playlist</button>
+              <button id="btn-download" class="text-btn primary">Download</button>
             </div>
           </div>
         </section>
@@ -65,104 +69,109 @@
         <section id="downloads" class="downloads" hidden>
           <div class="list-top">
             <div class="list-head">
-              <div class="label">Downloads <span id="summary" class="label-note"></span></div>
-              <div class="list-links">
-                <button id="btn-stats" class="link-btn" title="Save the title, views, likes, comments and more of the finished downloads to a file; you choose what goes in. The numbers are kept until you clear the list or close Siphon." hidden>save stats</button>
-                <button id="btn-resume-all" class="link-btn" hidden>resume all</button>
-                <button id="btn-remove-waiting" class="link-btn" hidden>remove waiting</button>
-                <button id="btn-clear" class="link-btn" hidden>clear finished</button>
+              <div id="summary" class="summary"></div>
+              <div class="list-actions">
+                <button id="btn-resume-all" class="text-btn small" hidden>
+                  <svg viewBox="0 0 16 16"><path d="M5.5 3.5l7 4.5-7 4.5z" /></svg>Resume all
+                </button>
+                <button id="btn-stats" class="icon-btn" title="Save stats of finished videos" aria-label="Save stats" hidden>
+                  <svg viewBox="0 0 16 16"><path d="M3 13V9M8 13V3M13 13V6.5" /></svg>
+                </button>
+                <div id="clear-group" class="clear-group" hidden>
+                  <button id="btn-clear" class="text-btn small danger" aria-haspopup="menu" aria-expanded="false">
+                    <svg viewBox="0 0 16 16"><path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.6 8.5h5.8l.6-8.5" /></svg>Clear
+                  </button>
+                  <div id="clear-menu" class="menu" role="menu" hidden></div>
+                </div>
               </div>
             </div>
             <div id="slow-note" class="slow-note" hidden>
               <span id="slow-text"></span>
-              <button id="btn-try-now" class="link-btn" hidden>try now</button>
+              <button id="btn-try-now" class="link-btn" hidden>Try now</button>
             </div>
           </div>
           <div id="list"></div>
         </section>
+
+        <section id="empty" class="empty" aria-hidden="true" hidden>
+          <svg viewBox="272 220 480 700">
+            <path d="M342 557 V375 A85 85 0 0 1 427 290 H597 A85 85 0 0 1 682 375 V690" />
+            <circle cx="682" cy="842" r="58" />
+          </svg>
+          <div class="keys"><kbd>Ctrl</kbd><kbd>V</kbd></div>
+        </section>
       </main>
 
       <main id="view-channel" hidden>
-        <div class="label channel-title">Channel <span id="channel-name" class="label-note"></span></div>
+        <div id="channel-name" class="view-title"></div>
         <div class="channel-bar">
           <div id="channel-tabs" class="segmented"></div>
           <div class="channel-select">
-            <button id="btn-select-all" class="link-btn">select all</button>
-            <span>·</span>
-            <button id="btn-select-none" class="link-btn">select none</button>
+            <button id="btn-select-all" class="link-btn">All</button>
+            <button id="btn-select-none" class="link-btn">None</button>
           </div>
         </div>
         <div id="channel-foot" class="channel-foot">
-          <button id="btn-channel-back" class="text-btn">back</button>
-          <span id="channel-target" class="channel-target" title="Change the default quality and format in settings"></span>
-          <button id="btn-channel-add" class="text-btn primary" disabled>add videos</button>
+          <button id="btn-channel-back" class="text-btn">Back</button>
+          <span id="channel-target" class="channel-target" title="Change in settings"></span>
+          <button id="btn-channel-add" class="text-btn primary" disabled>Add</button>
         </div>
       </main>
 
       <main id="view-settings" hidden>
-        <div class="label">Settings</div>
+        <button id="btn-settings-back" class="view-title back">
+          <svg viewBox="0 0 16 16"><path d="M10 3.5L5.5 8l4.5 4.5" /></svg>Settings
+        </button>
+        <div id="settings-error" class="status error"></div>
         <div class="settings">
-          <div class="setting">
-            <div class="setting-text">
-              <div class="setting-name">Siphon</div>
-              <div id="app-version" class="setting-note"></div>
-            </div>
-            <div class="setting-value">
-              <button id="btn-app-check" class="text-btn">check for updates</button>
-            </div>
-          </div>
           <div class="setting">
             <div class="setting-name">Download folder</div>
             <div class="setting-value">
               <span id="set-folder" class="setting-path"></span>
-              <button id="btn-folder-change" class="text-btn">change</button>
+              <button id="btn-folder-change" class="text-btn">Change</button>
             </div>
           </div>
-          <div class="setting">
-            <div class="setting-name">Default quality</div>
+          <div class="setting" title="Used for batches, playlists and channels. A single link starts from it too.">
+            <div class="setting-name">Quality</div>
             <div class="setting-value">
-              <select id="set-quality"></select>
-            </div>
-          </div>
-          <div class="setting">
-            <div class="setting-name">Default format</div>
-            <div class="setting-value">
-              <select id="set-format"></select>
-            </div>
-          </div>
-          <div class="setting">
-            <div class="setting-name">Browser cookies</div>
-            <div class="setting-value">
-              <select id="set-cookies"></select>
+              <select id="set-quality" aria-label="Quality"></select>
+              <select id="set-format" aria-label="Format"></select>
             </div>
           </div>
           <div class="setting">
             <div class="setting-text">
-              <div class="setting-name">Tools</div>
-              <div id="tool-versions" class="setting-note">checking…</div>
+              <div class="setting-name">Browser cookies</div>
+              <div id="cookies-note" class="setting-note"></div>
             </div>
             <div class="setting-value">
-              <button id="btn-update" class="text-btn" disabled>check for updates</button>
+              <select id="set-cookies" aria-label="Browser cookies"></select>
             </div>
           </div>
         </div>
-        <p class="hint">
-          The default quality and format are used for links pasted in bulk, playlists and channels.
-          Tools are updated automatically each time the app starts.
-        </p>
-        <p class="hint">
-          Siphon looks for a new version of itself each time it starts. A new version is only
-          installed when you say so, and never while a download is running.
-        </p>
-        <p id="uninstall-row" class="hint" hidden>
-          <button id="btn-uninstall" class="link-btn" title="Opens the uninstaller, which asks once more. Your downloaded videos and stats files are never removed.">uninstall Siphon…</button>
-        </p>
-        <p class="hint">
-          Cookies are only needed for videos that require you to be logged in. They are read
-          from the chosen browser at download time and are never saved by this app. Chrome and
-          Edge often block this on Windows; Firefox works reliably. Leave this off unless a video
-          needs it: with it on, lookups and downloads run under your account.
-        </p>
+        <div class="settings">
+          <div class="setting">
+            <div class="setting-text">
+              <div class="setting-name">Updates</div>
+              <div id="app-version" class="setting-note"></div>
+              <div id="tool-note" class="setting-note"></div>
+            </div>
+            <div class="setting-value">
+              <button id="btn-app-check" class="text-btn">Check now</button>
+            </div>
+          </div>
+        </div>
+        <div id="uninstall-row" class="settings apart" hidden>
+          <div class="setting">
+            <div class="setting-text">
+              <div class="setting-name">Uninstall Siphon</div>
+              <div id="uninstall-note" class="setting-note" hidden>Siphon closes now. Your videos stay.</div>
+            </div>
+            <div class="setting-value">
+              <button id="btn-uninstall-cancel" class="text-btn" hidden>Cancel</button>
+              <button id="btn-uninstall" class="text-btn danger">Uninstall</button>
+            </div>
+          </div>
+        </div>
       </main>
 
       <footer>
@@ -170,7 +179,14 @@
           <svg viewBox="0 0 16 16"><path d="M1.5 4.5v8h13v-7h-6l-1.5-2h-5.5z" /></svg>
           <span id="folder-name"></span>
         </button>
-        <div id="foot-status" class="foot-status"></div>
+        <div class="foot-middle">
+          <div id="undo" class="undo" role="status" hidden>
+            <span id="undo-text"></span>
+            <button id="btn-undo" class="link-btn">Undo</button>
+          </div>
+          <div id="foot-status" class="foot-status"></div>
+          <button id="btn-setup-retry" class="link-btn" hidden>Try again</button>
+        </div>
         <button id="btn-app-update" class="square-btn update-btn" aria-label="Update Siphon" hidden>
           <svg viewBox="0 0 16 16"><path d="M8 2.5v7.5M5 7.2l3 2.8 3-2.8M3 11v1.5a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1V11" /></svg>
         </button>

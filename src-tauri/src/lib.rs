@@ -5,6 +5,8 @@
 mod channel;
 mod download;
 mod leftovers;
+mod lookups;
+mod net;
 mod paths;
 mod proc;
 mod settings;
@@ -23,6 +25,7 @@ const LISTINGS_AT_ONCE: usize = 2;
 pub struct AppState {
     pub paths: AppPaths,
     pub jobs: download::Jobs,
+    pub lookups: lookups::Lookups,
     pub setup_lock: tokio::sync::Mutex<()>,
     /// One slot for each channel listing that may run at a time.
     pub listing_slots: tokio::sync::Semaphore,
@@ -83,6 +86,8 @@ fn uninstall_app(app: tauri::AppHandle, state: State<'_, AppState>) -> Result<()
         return Err("This copy of Siphon was not installed, so there is no uninstaller. Delete its folder instead.".into());
     };
     state.jobs.kill_all();
+    state.lookups.kill_all();
+    tools::stop_update();
     std::process::Command::new(&path)
         .spawn()
         .map_err(|e| format!("Could not open the uninstaller: {e}"))?;
@@ -101,8 +106,32 @@ fn open_download_folder(app: tauri::AppHandle, state: State<'_, AppState>) -> Re
         .map_err(|e| e.to_string())
 }
 
+/// Whether this is the copy from the ZIP file, which is replaced by hand
+/// instead of updating itself.
+#[tauri::command]
+fn is_portable() -> bool {
+    paths::portable_data().is_some()
+}
+
+#[tauri::command]
+fn opened_from_zip() -> bool {
+    paths::opened_from_zip()
+}
+
+/// Open the page with the newest version in the browser.
+#[tauri::command]
+fn open_releases_page() -> Result<(), String> {
+    tauri_plugin_opener::open_url("https://github.com/NEQSET/siphon/releases/latest", None::<&str>)
+        .map_err(|e| e.to_string())
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    if let Some(data) = paths::portable_data() {
+        // The window's own data would otherwise go into the user's profile.
+        // SAFETY: nothing else runs yet that could be reading the environment.
+        unsafe { std::env::set_var("WEBVIEW2_USER_DATA_FOLDER", data.join("window")) };
+    }
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
@@ -110,6 +139,13 @@ pub fn run() {
             // Finds and installs new versions of Siphon (see update.rs).
             app.handle().plugin(tauri_plugin_updater::Builder::new().build())?;
             app.manage(update::PendingUpdate::default());
+            if paths::portable_data().is_some() {
+                // Tauri makes this folder for the window's data, which is kept elsewhere
+                // here. Goes only when it is empty.
+                if let Ok(unused) = app.path().app_local_data_dir() {
+                    let _ = std::fs::remove_dir(unused);
+                }
+            }
             let paths = AppPaths::resolve(app.handle())?;
             // What earlier updates left in the temporary folder goes now, off to the side.
             let product = app.config().product_name.clone().unwrap_or_default();
@@ -117,6 +153,7 @@ pub fn run() {
             app.manage(AppState {
                 paths,
                 jobs: download::Jobs::default(),
+                lookups: lookups::Lookups::default(),
                 setup_lock: tokio::sync::Mutex::new(()),
                 listing_slots: tokio::sync::Semaphore::new(LISTINGS_AT_ONCE),
             });
@@ -125,18 +162,23 @@ pub fn run() {
         .on_window_event(|window, event| {
             // Don't leave yt-dlp running in the background after the window closes.
             if let WindowEvent::Destroyed = event {
-                window.state::<AppState>().jobs.kill_all();
+                let state = window.state::<AppState>();
+                state.jobs.kill_all();
+                state.lookups.kill_all();
             }
         })
         .invoke_handler(tauri::generate_handler![
+            tools::tools_present,
             tools::init_tools,
             tools::check_updates,
             settings::get_settings,
             settings::save_settings,
             ytdlp::analyze,
             channel::list_channel,
+            lookups::cancel_lookup,
             download::start_download,
             download::cancel_download,
+            download::discard_partials,
             stats::save_stats,
             load_queue,
             save_queue,
@@ -145,6 +187,9 @@ pub fn run() {
             open_download_folder,
             can_uninstall,
             uninstall_app,
+            is_portable,
+            opened_from_zip,
+            open_releases_page,
             update::app_version,
             update::check_app_update,
             update::install_app_update,

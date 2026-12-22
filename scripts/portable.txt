@@ -1,0 +1,17 @@
+Siphon, portable copy
+=====================
+
+Double-click Siphon.exe. Nothing is installed.
+
+Keep this file next to Siphon.exe. While it is here, Siphon keeps everything
+it needs in a "data" folder beside it: its settings, your download list, and
+the helper programs it downloads on the first start (about 450 MB). Your
+videos go to your Downloads folder unless you choose another one.
+
+To update:  close Siphon and replace Siphon.exe with the one from the new ZIP.
+To remove:  take unfinished downloads off the list, close Siphon, and delete
+            this folder. Your downloaded videos stay where they are.
+
+Windows may say "Windows protected your PC", because Siphon is not signed with
+a paid certificate. How to check the file yourself:
+https://github.com/NEQSET/siphon#is-it-safe

@@ -4,11 +4,12 @@
 //! Every file comes from the project's official GitHub release and is
 //! checked against the SHA-256 checksum published next to it.
 
-use crate::{AppState, paths::AppPaths, proc};
+use crate::{AppState, net, paths::AppPaths, proc, ytdlp};
 use futures_util::StreamExt;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
-use std::path::Path;
+use std::path::{Path, PathBuf};
+use std::sync::Mutex;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use tauri::{AppHandle, Emitter, State};
 use tokio::io::AsyncWriteExt;
@@ -37,6 +38,29 @@ const FFMPEG_MAX_AGE: Duration = Duration::from_secs(30 * 24 * 60 * 60);
 /// long. Anything newer may belong to a second copy of the app that is
 /// setting itself up at this moment.
 const LEFTOVER_AGE: Duration = Duration::from_secs(60 * 60);
+/// How long a tool gets to say its version, and yt-dlp to update itself.
+const VERSION_LIMIT: Duration = Duration::from_secs(30);
+/// Nothing waits for the update, and yt-dlp gives up on a silent connection
+/// by itself, so a slow line gets all the time it needs.
+const UPDATE_LIMIT: Duration = Duration::from_secs(20 * 60);
+
+/// The yt-dlp that is updating itself at this moment.
+static UPDATING: Mutex<Option<u32>> = Mutex::new(None);
+
+fn set_updating(pid: Option<u32>) {
+    if let Ok(mut updating) = UPDATING.lock() {
+        *updating = pid;
+    }
+}
+
+/// Stop that update, for the uninstaller: a program that is running cannot
+/// be deleted. Closing the window leaves it alone, so that it can finish.
+pub fn stop_update() {
+    let pid = UPDATING.lock().ok().and_then(|updating| *updating);
+    if let Some(pid) = pid {
+        proc::kill_tree_blocking(pid);
+    }
+}
 
 /// Progress shown in the footer while tools are being set up.
 #[derive(Clone, Serialize)]
@@ -84,7 +108,10 @@ fn report(app: &AppHandle, message: impl Into<String>, percent: Option<f64>) {
 fn http_client() -> Result<reqwest::Client, String> {
     reqwest::Client::builder()
         .user_agent("siphon-app")
-        .connect_timeout(Duration::from_secs(30))
+        .connect_timeout(Duration::from_secs(20))
+        // For each piece, not for the whole file: a slow download may take
+        // its time, one that has gone silent may not.
+        .read_timeout(Duration::from_secs(30))
         .build()
         .map_err(err)
 }
@@ -222,6 +249,22 @@ async fn download_verified(
     verified
 }
 
+/// Give a freshly unpacked program its name. Windows does not let a program
+/// that is running be replaced, but does let it be renamed, so one that is
+/// in use steps aside; `remove_leftovers` clears it away on a later start.
+fn put_in_place(new: &Path, target: &Path) -> std::io::Result<()> {
+    if std::fs::rename(new, target).is_ok() {
+        return Ok(());
+    }
+    let mut aside = target.as_os_str().to_os_string();
+    aside.push(format!(".old-{}.tmp", now()));
+    let aside = PathBuf::from(aside);
+    std::fs::rename(target, &aside)?;
+    std::fs::rename(new, target).inspect_err(|_| {
+        let _ = std::fs::rename(&aside, target);
+    })
+}
+
 /// Pull the named programs out of a zip archive into `out_dir`,
 /// replacing any older copies.
 fn extract(zip_path: &Path, wanted: &[&str], out_dir: &Path) -> Result<(), String> {
@@ -236,7 +279,7 @@ fn extract(zip_path: &Path, wanted: &[&str], out_dir: &Path) -> Result<(), Strin
             let unpacked = std::fs::File::create(&tmp)
                 // The file is closed again before it is renamed.
                 .and_then(|mut out| std::io::copy(&mut entry, &mut out))
-                .and_then(|_| std::fs::rename(&tmp, out_dir.join(&name)));
+                .and_then(|_| put_in_place(&tmp, &out_dir.join(&name)));
             if let Err(e) = unpacked {
                 let _ = std::fs::remove_file(&tmp);
                 return Err(err(e));
@@ -328,7 +371,9 @@ async fn install_missing(app: &AppHandle, paths: &AppPaths) -> Result<(), String
 async fn version_line(paths: &AppPaths, program: &Path, flag: &str) -> String {
     // Deno is told where its own folder is even for this, so that it never
     // makes one in the user's profile.
-    match proc::hidden(program).env("DENO_DIR", paths.deno_cache()).arg(flag).output().await {
+    let mut cmd = proc::hidden(program);
+    cmd.env("DENO_DIR", paths.deno_cache()).arg(flag);
+    match proc::output_with_timeout(cmd, VERSION_LIMIT).await {
         Ok(out) => String::from_utf8_lossy(&out.stdout).lines().next().unwrap_or("").trim().to_string(),
         Err(_) => String::new(),
     }
@@ -361,14 +406,26 @@ async fn ffmpeg_version(paths: &AppPaths) -> String {
 async fn update_ytdlp(app: &AppHandle, paths: &AppPaths, notes: &mut Vec<String>) {
     report(app, "checking yt-dlp", None);
     let before = ytdlp_version(paths).await;
-    let run = proc::hidden(paths.ytdlp()).arg("--cache-dir").arg(paths.ytdlp_cache()).arg("-U").output();
-    if tokio::time::timeout(Duration::from_secs(120), run).await.is_err() {
-        notes.push("yt-dlp: update check timed out".into());
-        return;
+    let mut cmd = proc::hidden(paths.ytdlp());
+    cmd.arg("--cache-dir").arg(paths.ytdlp_cache());
+    if net::ipv4_works(YTDLP_URL).await {
+        cmd.arg("--force-ipv4");
     }
+    cmd.arg("-U");
+    let outcome =
+        proc::output_until(cmd, UPDATE_LIMIT, std::future::pending::<()>(), |pid| set_updating(Some(pid))).await;
+    set_updating(None);
+    let failure = match outcome {
+        Ok(out) if out.status.success() => None,
+        Ok(out) => Some(ytdlp::clean_error(&String::from_utf8_lossy(&out.stderr))),
+        Err(proc::RunError::Start(e)) => Some(e.to_string()),
+        Err(_) => Some("the update check timed out".into()),
+    };
     let after = ytdlp_version(paths).await;
     if after != before && !after.is_empty() {
         notes.push(format!("yt-dlp updated to {after}"));
+    } else if let Some(reason) = failure {
+        notes.push(format!("yt-dlp: {reason}"));
     }
 }
 
@@ -465,10 +522,17 @@ async fn tools_info(paths: &AppPaths, notes: Vec<String>) -> Result<ToolsInfo, S
     })
 }
 
+/// Whether all the tools are there. When they are, links can be read and
+/// downloaded at once, while the check for newer versions still runs.
+#[tauri::command]
+pub fn tools_present(state: State<'_, AppState>) -> bool {
+    let paths = &state.paths;
+    [paths.ytdlp(), paths.deno(), paths.ffmpeg(), paths.ffprobe()].iter().all(|tool| tool.is_file())
+}
+
 /// Called once when the window opens: install anything missing, then
-/// update the tools. Downloads and link lookups wait for this to finish,
-/// but the window itself stays usable. A failed update is not fatal: the
-/// app carries on with the versions it already has.
+/// update the tools. A failed update is not fatal: the app carries on with
+/// the versions it already has.
 #[tauri::command]
 pub async fn init_tools(app: AppHandle, state: State<'_, AppState>) -> Result<ToolsInfo, String> {
     // Only one setup may run at a time (the window can ask twice on reload).
@@ -493,6 +557,25 @@ pub async fn check_updates(app: AppHandle, state: State<'_, AppState>) -> Result
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_new_program_takes_the_place_of_one_that_is_running() {
+        let dir = std::env::temp_dir().join(format!("siphon-test-{}-swap-{}", std::process::id(), now()));
+        std::fs::create_dir(&dir).expect("a fresh folder");
+        let (target, new) = (dir.join("tool.exe"), dir.join("tool.exe.tmp"));
+        let ping = Path::new(&std::env::var("SystemRoot").expect("Windows")).join("System32").join("PING.EXE");
+        std::fs::copy(ping, &target).expect("a program to run");
+        let mut running = proc::hidden_blocking(&target).args(["-n", "30", "127.0.0.1"]).spawn().expect("it starts");
+        std::fs::write(&new, b"the new one").expect("the new file");
+
+        put_in_place(&new, &target).expect("replaced while running");
+        assert_eq!(std::fs::read(&target).expect("the target"), b"the new one");
+        assert!(!new.exists());
+
+        let _ = running.kill();
+        let _ = running.wait();
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 
     #[test]
     fn only_old_leftovers_are_removed() {

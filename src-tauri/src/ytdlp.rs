@@ -2,6 +2,7 @@
 //! each output format.
 
 use crate::channel::{self, ChannelLink, ChannelTab};
+use crate::net;
 use crate::proc::RunError;
 use crate::settings::{self, Settings, TIERS};
 use crate::stats::{self, VideoStats};
@@ -13,9 +14,12 @@ use std::time::Duration;
 use tauri::{AppHandle, State};
 use tokio::process::Command;
 
-/// How long yt-dlp gets to read one link. A long playlist takes minutes;
-/// anything beyond this is stuck.
-const LOOKUP_LIMIT: Duration = Duration::from_secs(300);
+/// How long yt-dlp gets to read one video's link; anything beyond this is stuck.
+const LOOKUP_LIMIT: Duration = Duration::from_secs(120);
+/// A long playlist takes minutes.
+const PLAYLIST_LIMIT: Duration = Duration::from_secs(300);
+/// Seconds a site gets for each answer while a link is being read.
+pub const LOOKUP_SOCKET_TIMEOUT: &str = "15";
 
 // The stream filters below decide what fits each file format without
 // re-encoding. `fits_container` further down applies the same rules when
@@ -30,8 +34,36 @@ pub const WEBM_VIDEO: &str = "[vcodec~='^(vp8|vp08|vp9|vp09|av01)']";
 /// Audio codecs allowed in a WebM file.
 pub const WEBM_AUDIO: &str = "[acodec~='^(opus|vorbis)']";
 
-/// A yt-dlp command with the options every call needs.
-pub fn base(paths: &AppPaths, settings: &Settings) -> Command {
+/// Is this a link to a single YouTube video? Any other link may turn out to
+/// be a long playlist, which needs more time to read.
+fn names_one_video(url: &str) -> bool {
+    let Ok(url) = tauri::Url::parse(url) else {
+        return false;
+    };
+    let first = url.path_segments().and_then(|mut parts| parts.next()).unwrap_or_default();
+    match url.host_str() {
+        Some("youtu.be") => !first.is_empty(),
+        Some(host) if host == "youtube.com" || host.ends_with(".youtube.com") => match first {
+            "watch" => url.query_pairs().any(|(name, value)| name == "v" && !value.is_empty()),
+            "shorts" | "live" => true,
+            _ => false,
+        },
+        _ => false,
+    }
+}
+
+/// A yt-dlp command for `url`, with the options every call needs. The link
+/// itself still has to be added at the end.
+pub async fn command(paths: &AppPaths, settings: &Settings, url: &str) -> Command {
+    let mut cmd = base(paths, settings);
+    if net::ipv4_works(url).await {
+        // See net.rs: without this, lookups can hang for minutes.
+        cmd.arg("--force-ipv4");
+    }
+    cmd
+}
+
+fn base(paths: &AppPaths, settings: &Settings) -> Command {
     let mut cmd = proc::hidden(paths.ytdlp());
     // Make yt-dlp talk UTF-8 so titles in any language survive the pipe.
     cmd.env("PYTHONIOENCODING", "utf-8").env("PYTHONUTF8", "1");
@@ -514,24 +546,79 @@ fn video_info(v: &Value, fallback_url: &str, stats: VideoStats) -> VideoInfo {
     }
 }
 
-fn playlist_info(v: &Value, stats: Option<VideoStats>) -> PlaylistInfo {
-    let entries = v
+/// Several videos in one post have no address of their own, only that of the
+/// post. This ending, which is Siphon's and never leaves it, says which one
+/// is meant.
+const ITEM_MARK: &str = "#siphon-item=";
+
+/// The link as the site knows it, and which of the post's videos is meant.
+pub fn split_item(url: &str) -> (&str, Option<u32>) {
+    match url.rsplit_once(ITEM_MARK) {
+        Some((post, item)) => match item.parse() {
+            Ok(item) if item > 0 => (post, Some(item)),
+            _ => (url, None),
+        },
+        None => (url, None),
+    }
+}
+
+/// The options that make yt-dlp take one video: the one the link is for, or
+/// one out of a post with several.
+pub fn single_video_args(item: Option<u32>) -> Vec<String> {
+    match item {
+        Some(item) => vec!["--yes-playlist".into(), "--playlist-items".into(), item.to_string()],
+        None => vec!["--no-playlist".into()],
+    }
+}
+
+/// How much of a YouTube mix is read. YouTube makes one up as it is played,
+/// so it has no end worth waiting for.
+const MIX_LENGTH: u32 = 100;
+
+/// A mix has a list id that starts with "RD". The lists YouTube Music puts
+/// together by hand start with "RDCLAK" and are ordinary playlists.
+fn is_mix(url: &str) -> bool {
+    let Ok(url) = tauri::Url::parse(url) else {
+        return false;
+    };
+    url.host_str().is_some_and(|host| host == "youtu.be" || host == "youtube.com" || host.ends_with(".youtube.com"))
+        && url.query_pairs().any(|(name, id)| name == "list" && id.starts_with("RD") && !id.starts_with("RDCLAK"))
+}
+
+fn playlist_info(v: &Value, url: &str, stats: Option<VideoStats>) -> PlaylistInfo {
+    let post = text(v, "webpage_url").filter(|post| is_http_url(post)).unwrap_or(url);
+    let entries: Vec<PlaylistEntry> = v
         .get("entries")
         .and_then(Value::as_array)
         .map(|list| {
             list.iter()
-                .filter_map(|e| {
-                    let url = text(e, "url").or_else(|| text(e, "webpage_url"))?;
-                    is_http_url(url).then(|| PlaylistEntry {
-                        url: url.to_string(),
+                .enumerate()
+                .filter_map(|(i, e)| {
+                    // yt-dlp names the page of a video that it has yet to read.
+                    // One it has read already is part of the post itself; the
+                    // address it gives there is that of the bare file, which
+                    // has no name and stops working after a while.
+                    let is_page = matches!(text(e, "_type"), Some("url" | "url_transparent"));
+                    let link = if !is_page && e.get("formats").is_some() {
+                        let item = e.get("playlist_index").and_then(Value::as_u64).unwrap_or(i as u64 + 1);
+                        format!("{post}{ITEM_MARK}{item}")
+                    } else {
+                        text(e, "url").or_else(|| text(e, "webpage_url"))?.to_string()
+                    };
+                    is_http_url(&link).then(|| PlaylistEntry {
+                        url: link,
                         title: text(e, "title").map(str::to_string),
                     })
                 })
                 .collect()
         })
         .unwrap_or_default();
+    let mut title = text(v, "title").unwrap_or("Playlist").to_string();
+    if is_mix(url) && entries.len() >= MIX_LENGTH as usize {
+        title = format!("{title} (first {MIX_LENGTH})");
+    }
     PlaylistInfo {
-        title: text(v, "title").unwrap_or("Playlist").to_string(),
+        title,
         entries,
         stats,
     }
@@ -541,20 +628,22 @@ fn playlist_info(v: &Value, stats: Option<VideoStats>) -> PlaylistInfo {
 /// passing on yt-dlp's wording. Every other error is left as it is.
 fn explain_lookup_error(error: String) -> String {
     if error.contains("Sign in to confirm your age") {
-        return "This video is age-restricted. Turn on Browser cookies in settings, with a browser where you are signed in to YouTube, then try again.".into();
+        return "Age-restricted. In settings, set Browser cookies to a browser where you are signed in to YouTube.".into();
     }
     if error.contains("members-only") || error.contains("Join this channel") {
-        return "This video is for channel members only. If you are a member, turn on Browser cookies in settings and try again.".into();
+        return "Members only. If you are a member, turn on Browser cookies in settings.".into();
     }
     error
 }
 
 /// Look up a link. With `playlist` false, a link that points at one video
-/// inside a playlist is treated as just that video.
+/// inside a playlist is treated as just that video. `lookup` is the id to
+/// stop it by.
 #[tauri::command]
 pub async fn analyze(
     app: AppHandle,
     state: State<'_, AppState>,
+    lookup: String,
     url: String,
     playlist: bool,
 ) -> Result<Analysis, String> {
@@ -570,20 +659,33 @@ pub async fn analyze(
     }
     if channel::is_instagram_profile(&url) {
         return Err(
-            "Instagram profiles can't be listed. Paste the links of individual reels or posts instead."
+            "Instagram profiles can't be listed. Paste links of single posts or reels."
                 .into(),
         );
     }
     let settings = settings::load(&app, &state.paths);
-    let mut cmd = base(&state.paths, &settings);
-    cmd.args(["-J", "--flat-playlist", "--no-warnings"]);
-    cmd.arg(if playlist { "--yes-playlist" } else { "--no-playlist" });
-    cmd.arg("--").arg(&url);
-
-    let out = match proc::output_with_timeout(cmd, LOOKUP_LIMIT).await {
+    let (address, item) = split_item(&url);
+    let cmd = async {
+        let mut cmd = command(&state.paths, &settings, address).await;
+        cmd.args(["-J", "--flat-playlist", "--no-warnings"])
+            .args(["--socket-timeout", LOOKUP_SOCKET_TIMEOUT]);
+        if playlist {
+            cmd.arg("--yes-playlist");
+        } else {
+            cmd.args(single_video_args(item));
+        }
+        if item.is_none() && is_mix(address) {
+            cmd.args(["--playlist-items", &format!("1:{MIX_LENGTH}")]);
+        }
+        cmd.arg("--").arg(address);
+        cmd
+    };
+    let limit = if !playlist && names_one_video(&url) { LOOKUP_LIMIT } else { PLAYLIST_LIMIT };
+    let out = match state.lookups.run(&lookup, limit, None, cmd).await {
         Ok(out) => out,
         Err(RunError::Start(e)) => return Err(format!("Could not start yt-dlp: {e}")),
-        Err(RunError::TimedOut) => return Err("That link took too long to read. Try again.".into()),
+        Err(RunError::TimedOut) => return Err("That site did not answer in time".into()),
+        Err(RunError::Stopped) => return Err("Stopped".into()),
     };
     if !out.status.success() {
         return Err(explain_lookup_error(clean_error(&String::from_utf8_lossy(&out.stderr))));
@@ -591,7 +693,23 @@ pub async fn analyze(
     let v: Value = serde_json::from_slice(&out.stdout)
         .map_err(|_| "yt-dlp returned something unreadable for this link".to_string())?;
     let (now, offset) = stats::local_clock();
+    if item.is_some() {
+        return read_item(&v, &url, now, offset);
+    }
     read_lookup(&v, &url, now, offset)
+}
+
+/// One video out of a post with several. It keeps the link that says which one it is.
+fn read_item(v: &Value, url: &str, now: u64, offset: FixedOffset) -> Result<Analysis, String> {
+    let video = match v.get("entries").and_then(Value::as_array) {
+        Some(entries) => entries.iter().find(|e| e.is_object()).ok_or("That video is no longer in the post")?,
+        // The post has only this one now.
+        None => v,
+    };
+    let stats = stats::video_stats(video, split_item(url).0, now, offset);
+    let mut info = video_info(video, url, stats);
+    info.url = url.to_string();
+    Ok(Analysis::Video(info))
 }
 
 /// Make sense of what yt-dlp reported for a link. `url` is the link as it
@@ -605,10 +723,10 @@ fn read_lookup(v: &Value, url: &str, now: u64, offset: FixedOffset) -> Result<An
         }
         let stats = (text(v, "extractor_key") == Some("Instagram"))
             .then(|| stats::video_stats(v, url, now, offset));
-        return Ok(Analysis::Playlist(playlist_info(v, stats)));
+        return Ok(Analysis::Playlist(playlist_info(v, url, stats)));
     }
     if v.get("is_live").and_then(Value::as_bool) == Some(true) {
-        return Err("This is a live stream that is still running; try again once it has ended".into());
+        return Err("Still live. Try again once it has ended.".into());
     }
     let stats = stats::video_stats(v, url, now, offset);
     Ok(Analysis::Video(video_info(v, url, stats)))
@@ -694,13 +812,34 @@ mod tests {
     }
 
     #[test]
+    fn only_a_single_video_gets_the_short_limit() {
+        for one in [
+            "https://www.youtube.com/watch?v=jNQXAC9IVRw",
+            "https://www.youtube.com/watch?v=jNQXAC9IVRw&list=PLabc",
+            "https://youtu.be/jNQXAC9IVRw",
+            "https://m.youtube.com/shorts/EQ7NJJF8HV4",
+        ] {
+            assert!(names_one_video(one), "{one}");
+        }
+        for many in [
+            "https://www.youtube.com/playlist?list=PLabc",
+            "https://www.youtube.com/watch?list=PLabc",
+            "https://soundcloud.com/someone/sets/a-set",
+            "https://notyoutube.com/watch?v=jNQXAC9IVRw",
+            "nonsense",
+        ] {
+            assert!(!names_one_video(many), "{many}");
+        }
+    }
+
+    #[test]
     fn errors_that_need_a_signed_in_browser_say_so() {
         let age = "[youtube] dQw4w9WgXcQ: Sign in to confirm your age. This video may be inappropriate for some users. Use --cookies-from-browser or --cookies for the authentication.";
         assert_eq!(
             explain_lookup_error(age.into()),
-            "This video is age-restricted. Turn on Browser cookies in settings, with a browser where you are signed in to YouTube, then try again."
+            "Age-restricted. In settings, set Browser cookies to a browser where you are signed in to YouTube."
         );
-        let members = "This video is for channel members only. If you are a member, turn on Browser cookies in settings and try again.";
+        let members = "Members only. If you are a member, turn on Browser cookies in settings.";
         assert_eq!(
             explain_lookup_error("[youtube] faMlEnwYx6Y: Join this channel to get access to members-only content like this video, and other exclusive perks.".into()),
             members
@@ -751,6 +890,53 @@ mod tests {
             keys,
             ["audio", "duration", "hasAudio", "hasThumbnail", "kind", "stats", "title", "uploader", "url", "video"]
         );
+    }
+
+    #[test]
+    fn each_video_of_a_post_has_a_link_of_its_own() {
+        let post = fixture(include_str!("../tests/fixtures/playlist_instagram_post.json"));
+        let wire_post = wire(&post, "https://www.instagram.com/p/Bexamplepost/?igsh=abc");
+        // Not the address of the bare file, which has no name and expires.
+        let link = "https://www.instagram.com/p/Bexamplepost/#siphon-item=2";
+        assert_eq!(wire_post["entries"][1]["url"], link);
+        assert_eq!(split_item(link), ("https://www.instagram.com/p/Bexamplepost/", Some(2)));
+        assert_eq!(single_video_args(Some(2)), ["--yes-playlist", "--playlist-items", "2"]);
+
+        // What yt-dlp answers when it is asked for the second video only.
+        let mut one = post.clone();
+        let second = one["entries"][1].clone();
+        one["entries"] = json!([second]);
+        let utc = FixedOffset::east_opt(0).unwrap();
+        let video = serde_json::to_value(read_item(&one, link, 0, utc).unwrap()).unwrap();
+        assert_eq!(video["kind"], "video");
+        assert_eq!(video["url"], link);
+        one["entries"] = json!([]);
+        assert!(read_item(&one, link, 0, utc).is_err());
+
+        for plain in ["https://example.com/a", "https://example.com/a#siphon-item=0", "https://example.com/a#siphon-item=x"] {
+            assert_eq!(split_item(plain), (plain, None));
+        }
+        assert_eq!(single_video_args(None), ["--no-playlist"]);
+    }
+
+    #[test]
+    fn a_mix_is_told_from_a_playlist() {
+        for mix in [
+            "https://www.youtube.com/watch?v=aqz-KE-bpKQ&list=RDaqz-KE-bpKQ&start_radio=1",
+            "https://youtu.be/aqz-KE-bpKQ?list=RDMM",
+            "https://music.youtube.com/watch?v=aqz-KE-bpKQ&list=RDAMVMaqz-KE-bpKQ",
+        ] {
+            assert!(is_mix(mix), "{mix}");
+        }
+        for other in [
+            "https://www.youtube.com/playlist?list=PLa1F2ddGya_-UvuAqHAksYnB0qL9yWDO6",
+            "https://music.youtube.com/playlist?list=RDCLAK5uy_example",
+            "https://www.youtube.com/watch?v=aqz-KE-bpKQ",
+            "https://example.com/?list=RDabc",
+            "not a link",
+        ] {
+            assert!(!is_mix(other), "{other}");
+        }
     }
 
     #[test]
@@ -809,7 +995,7 @@ mod tests {
         let running = json!({ "_type": "video", "id": "ROboUHfPUrU", "title": "Live", "is_live": true });
         assert_eq!(
             read_lookup(&running, "https://www.youtube.com/watch?v=ROboUHfPUrU", 0, utc).err().as_deref(),
-            Some("This is a live stream that is still running; try again once it has ended")
+            Some("Still live. Try again once it has ended.")
         );
         let ended = json!({ "_type": "video", "id": "OcSLIfTf4uY", "title": "Ended", "is_live": false });
         assert!(read_lookup(&ended, "https://www.youtube.com/watch?v=OcSLIfTf4uY", 0, utc).is_ok());

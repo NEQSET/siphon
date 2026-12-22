@@ -37,31 +37,60 @@ export function isYouTubeAddress(url: string): boolean {
   }
 }
 
+/** What the more common errors mean, tried in this order. "{site}" is YouTube or "The site". */
+const MEANINGS: [RegExp, string][] = [
+  [
+    /getaddrinfo failed|Failed to resolve|Network is unreachable|No address associated|name resolution/i,
+    "No connection. Check your internet, and the link.",
+  ],
+  [/private video|video is private|account is private/i, "This video is private."],
+  [
+    /in your country|geo.?restrict|from your location/i,
+    "Not available in your country.",
+  ],
+  [
+    /confirm your age|age.restricted\b.*cookies/i,
+    "Age-restricted. In settings, set Browser cookies to a browser where you are signed in to YouTube.",
+  ],
+  [
+    /login required|need to log in|only available for registered users|--cookies/i,
+    "Only for signed-in users. In settings, set Browser cookies to a browser where you are signed in.",
+  ],
+  [/has been removed|no longer available|has been terminated|Video unavailable\W*$/i, "This video is no longer available."],
+  [/Unsupported URL/i, "Siphon can't download from that page."],
+  [/no video in this|No video could be found|No video formats found/i, "No video at that link."],
+  [/HTTP Error 404/i, "Nothing at that link. Check it for typing errors."],
+  [/HTTP Error 403/i, "{site} refused the download. Try again later."],
+  [/HTTP Error (429|5\d\d)/i, "{site} is busy. Try again later."],
+  [/timed out|timeout|did not answer in time/i, "{site} did not answer. Try again."],
+];
+
+/** "[youtube] aqz-KE-bpKQ: " in front of yt-dlp's own words. */
+const LABEL = /^\s*\[[\w:.+-]+\]\s+(?:[\w-]+:\s+)?/;
+
 /**
  * The error as it should be shown. Errors Siphon has no better words for
- * come back unchanged.
+ * keep their own, without yt-dlp's label in front.
  */
 export function plainError(message: string, context: ErrorContext): string {
   if (COOKIES_LOCKED.some((sign) => sign.test(message))) {
     return (
       `Siphon could not read the cookies of ${browserName(context.cookiesBrowser)}. ` +
-      "Chrome, Edge and similar browsers lock their cookies on Windows. " +
-      "In settings, set Browser cookies to Firefox or to off, then try again."
+      "In settings, set Browser cookies to Firefox or Off."
     );
   }
   if (COOKIES_MISSING.test(message)) {
     return (
-      `Siphon found no cookies for ${browserName(context.cookiesBrowser)}. Is it installed, and have you used it? ` +
-      "In settings, set Browser cookies to another browser or to off, then try again."
+      `Siphon found no cookies for ${browserName(context.cookiesBrowser)}. ` +
+      "In settings, set Browser cookies to another browser or Off."
     );
   }
   // yt-dlp begins its lines with the site's name in brackets.
   const aboutYouTube = context.youtube || /^\s*\[youtube/i.test(message);
   if (aboutYouTube && isYouTubeRefusal(message)) {
-    return (
-      "YouTube is refusing this connection for now: it wants proof that you are not a bot. " +
-      "Wait a while and try again, or try from another network."
-    );
+    return "YouTube is refusing this connection for now. Wait a while, or try another network.";
   }
-  return message;
+  const meaning = MEANINGS.find(([sign]) => sign.test(message));
+  if (meaning) return meaning[1].replace("{site}", aboutYouTube ? "YouTube" : "The site");
+  return message.replace(LABEL, "") || message;
 }

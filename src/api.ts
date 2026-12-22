@@ -206,19 +206,27 @@ export const AUDIO_FORMATS: AudioFormat[] = ["mp3", "m4a"];
 export const BROWSERS = ["off", "firefox", "chrome", "edge", "brave", "opera", "vivaldi", "chromium"];
 
 export const api = {
+  /** Whether yt-dlp, ffmpeg and Deno are all there already. */
+  toolsPresent: () => invoke<boolean>("tools_present"),
   initTools: () => invoke<ToolsInfo>("init_tools"),
   checkUpdates: () => invoke<ToolsInfo>("check_updates"),
   getSettings: () => invoke<Settings>("get_settings"),
   saveSettings: (settings: Settings) => invoke<void>("save_settings", { settings }),
-  analyze: (url: string, playlist = false) => invoke<Analysis>("analyze", { url, playlist }),
+  /** `lookup` is an id of the caller's choosing, for `cancelLookup`. */
+  analyze: (lookup: string, url: string, playlist = false) => invoke<Analysis>("analyze", { lookup, url, playlist }),
+  /** Stop a lookup; it then fails with "Stopped". Does nothing when it is over. */
+  cancelLookup: (id: string) => invoke<void>("cancel_lookup", { id }),
   startDownload: (request: DownloadRequest) =>
     invoke<{ diskChecked: boolean }>("start_download", { ...request }),
   cancelDownload: (id: string) => invoke<void>("cancel_download", { id }),
+  /** Delete the partial data of downloads that were taken off the list. */
+  discardPartials: (downloads: Pick<DownloadRequest, "url" | "quality" | "format" | "cover">[]) =>
+    invoke<void>("discard_partials", { downloads }),
   loadQueue: () => invoke<unknown>("load_queue"),
   saveQueue: (queue: unknown) => invoke<void>("save_queue", { queue }),
   openDownloadFolder: () => invoke<void>("open_download_folder"),
-  listChannel: (url: string, tab: ChannelTab, start: number) =>
-    invoke<ChannelPage>("list_channel", { url, tab, start }),
+  listChannel: (lookup: string, url: string, tab: ChannelTab, start: number) =>
+    invoke<ChannelPage>("list_channel", { lookup, url, tab, start }),
   saveStats: (rows: StatsRow[], formats: StatsFormat[], fields: StatsField[]) =>
     invoke<SavedStats>("save_stats", { rows, formats, fields }),
   loadFinished: () => invoke<unknown>("load_finished"),
@@ -230,6 +238,11 @@ export const api = {
   installAppUpdate: () => invoke<void>("install_app_update"),
   /** Whether this copy was installed and so has an uninstaller. */
   canUninstall: () => invoke<boolean>("can_uninstall"),
+  /** True for the copy from the ZIP file, which is replaced by hand. */
+  isPortable: () => invoke<boolean>("is_portable"),
+  /** True when it was opened inside the ZIP file, without unpacking that first. */
+  openedFromZip: () => invoke<boolean>("opened_from_zip"),
+  openReleasesPage: () => invoke<void>("open_releases_page"),
   /** Open the uninstaller. Siphon closes when it works. */
   uninstallApp: () => invoke<void>("uninstall_app"),
 };

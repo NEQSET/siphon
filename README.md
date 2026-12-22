@@ -29,7 +29,7 @@ Siphon is a small window on top of [yt-dlp](https://github.com/yt-dlp/yt-dlp) an
 
 Paste a YouTube channel link. Siphon lists everything on the channel, newest first:
 videos, Shorts and past live streams, each with its thumbnail, title, length and view
-count. Tick the ones you want, or press "select all", then "add videos". They join the
+count. Tick the ones you want, or press "All", then "Add". They join the
 download list and Siphon works through them.
 
 ### 2. Many links at once
@@ -53,21 +53,46 @@ Long lists are safe to leave running: a stopped or interrupted download continue
 it left off, unfinished downloads are remembered when the app is closed, and large
 YouTube batches are slowed down just enough that YouTube does not block your connection.
 
-## Install
+## Install, or just try it
 
-1. Open the [latest release](https://github.com/NEQSET/siphon/releases/latest) and download
-   the file that ends in `-setup.exe`.
-2. Run it. Windows may say **"Windows protected your PC"**, because the installer is not
-   signed with a paid certificate. Choose **More info**, then **Run anyway**.
-3. Start Siphon. The first start downloads its helper programs (yt-dlp, ffmpeg and Deno,
-   about 450 MB) from their official GitHub releases; the footer shows the progress.
+Open the [latest release](https://github.com/NEQSET/siphon/releases/latest) and take one
+of the two:
 
-Siphon needs Windows 10 or 11 (64-bit). It installs for the current user only and does
-not ask for administrator rights.
+| File | What it does |
+| --- | --- |
+| `…-portable.zip` | **Try it without installing.** Right-click it, choose **Extract All**, and open `Siphon.exe` in the new folder. Apart from your downloads, everything stays in that folder. You replace it by hand when there is a new version. |
+| `…-setup.exe` | **Installs Siphon**, adds it to the Start Menu, and Siphon updates itself when you say so. |
 
-Every release is built on GitHub's own machines from the code in this repository, by
-[this workflow](.github/workflows/release.yml); no file built on anyone's own computer
-is ever uploaded.
+The first start downloads the helper programs (yt-dlp, ffmpeg and Deno, about 450 MB)
+from their official GitHub releases; the footer shows the progress.
+
+Siphon needs Windows 10 or 11 (64-bit). It works for the current user only and does not
+ask for administrator rights.
+
+## Is it safe?
+
+You should not have to take a stranger's word for it. Before you open either file, you can:
+
+- **Scan it.** Drop it on [virustotal.com](https://www.virustotal.com), which runs it past
+  dozens of virus scanners. One or two unknown names among them raising an alarm over a
+  new, unsigned program is common; several well-known ones is not.
+- **Check that it is the file GitHub built.** Every release is built on GitHub's own
+  machines from the code in this repository, by [this workflow](.github/workflows/release.yml).
+  No file built on anyone's own computer is ever uploaded. GitHub keeps a
+  [signed record](https://github.com/NEQSET/siphon/attestations) of it since 0.4.0, which its
+  [command-line tool](https://cli.github.com) compares with your file:
+
+  ```
+  gh attestation verify Siphon_0.4.0_x64-portable.zip --repo NEQSET/siphon
+  ```
+
+- **Compare the checksum.** `Get-FileHash <file>` in PowerShell must give the same number
+  as `SHA256SUMS.txt` in the release; capital letters make no difference.
+- **Read the code, or [build it yourself](#building-from-source).**
+
+Windows may still say **"Windows protected your PC"**. It says that about programs without
+a paid certificate that few people have downloaded yet, not because it found something. To
+go on, choose **More info**, then **Run anyway**.
 
 ## Updates
 
@@ -75,16 +100,19 @@ Siphon looks for a new version of itself each time it starts. When there is one,
 update button with a dot appears next to the settings button:
 
 <div align="center">
-<img src="assets/screenshot-update.png" width="620" alt="The update question: the new version, what is new, and the buttons 'update now' and 'later'">
+<img src="assets/screenshot-update.png" width="620" alt="The update question: the new version, what is new, and the buttons 'Update now' and 'Later'">
 </div>
 
-- **Nothing is installed until you press "update now"**, and never while a download is
+- **Nothing is installed until you press "Update now"**, and never while a download is
   running. Downloads that are still waiting are kept and continue after the restart.
 - Updating closes Siphon, installs the new version and opens it again. It takes a few
   seconds.
-- The settings show the version you have and a "check for updates" button.
+- The settings show the version you have and a "Check now" button.
 - Update files are signed. Siphon refuses a file that was not signed by this project's
   release key, or that was signed for a different version than the one announced.
+
+The portable copy finds new versions the same way, but opens the download page instead of
+installing: close Siphon and replace `Siphon.exe` with the one from the new ZIP.
 
 The check is one request to GitHub for a small file
 (`releases/latest/download/latest.json`). Nothing about you or your downloads is sent.
@@ -109,8 +137,9 @@ The check is one request to GitHub for a small file
   join the download list at your default quality and format.
 - **Batches.** Paste several links, one per line, and they are queued at your default
   quality and format. Three download at a time; a link that fails is marked and skipped.
-- **Playlists only when you say so.** A playlist link asks before adding its videos.
-- **Stats for what you downloaded.** "save stats" writes the title, views, likes,
+- **Playlists only when you say so.** A playlist link asks before adding its videos. Of a
+  YouTube mix, which has no end, the first 100 are offered.
+- **Stats for what you downloaded.** The chart button writes the title, views, likes,
   number of comments, description and link of the finished downloads to a text file,
   a CSV file for Excel, or both. You tick which of these the file should hold.
 - **Built for very long videos.** Free disk space is checked before starting, network
@@ -131,7 +160,7 @@ Siphon has no account, no analytics and no telemetry. It only talks to:
 - the sites you download from, through yt-dlp;
 - GitHub, to fetch and update its helper programs and to look for a new version of
   itself;
-- YouTube's thumbnail server, for the pictures in the channel view.
+- YouTube's thumbnail server, for the pictures in the list and in the channel view.
 
 ## Channels
 
@@ -140,9 +169,9 @@ Channel download is for YouTube. Any form of channel link works (`youtube.com/@n
 (`youtube.com/Name`) works too, but is slower to open: it is first read in full like
 any other link.
 
-- The view has three tabs, as YouTube does: **videos**, **shorts** and **live** (past
+- The view has three tabs, as YouTube does: **Videos**, **Shorts** and **Live** (past
   live streams, which YouTube keeps apart from ordinary videos).
-- "select all" ticks everything loaded on the current tab except videos that are for
+- "All" ticks everything loaded on the current tab except videos that are for
   channel members only and videos that are already in the download list. Both are
   marked, and can still be ticked by hand.
 - Streams that are live right now or have not started cannot be ticked.
@@ -155,21 +184,23 @@ any other link.
 ## Stats files
 
 A stats file covers **every finished download showing in the list** at the moment you
-press "save stats". One video downloaded twice (say as MP4 and MP3) appears once.
+press the chart button above the list. One video downloaded twice (say as MP4 and MP3)
+appears once.
 
-**You choose what goes into the file.** The question that "save stats" asks has a tick
+**You choose what goes into the file.** The question that follows has a tick
 box for each thing a file can hold: title, views, likes, comments, description, link,
 upload date, channel, site, file names, and "time read" (when Siphon read the numbers).
 Only what is ticked is written: a CSV file gets just those columns, a text file just
-those lines. "all" and "none" tick or clear every box at once. The boxes stay as you
+those lines. "All" and "None" tick or clear every box at once. The boxes stay as you
 left them, also after the app is closed and whether or not you saved a file, so the
 choice is made once and not for every batch. It is kept with the settings. Only boxes
 left with nothing ticked are not kept: there would be no file to save, so the choice
 you had before comes back.
 
-- After saving, "remove these from the list" clears exactly the downloads that went
-  into the file, so the next batch starts clean. "clear finished" does the same for
-  everything finished.
+- After saving, "Clear these" takes exactly the downloads that went into the file off
+  the list, so the next batch starts clean. "Clear" above the list does the same for
+  everything finished, failed or not started. The files themselves are never touched,
+  and "Undo" brings the rows back for a few seconds.
 - Finished downloads stay in the list until you clear it or close the app. If the app
   is closed while part of a batch is still unfinished, the finished ones come back
   together with the rest, so the stats file can still cover the whole batch. If
@@ -204,22 +235,21 @@ YouTube temporarily blocks a connection that fetches many videos in a short time
 yt-dlp's documentation puts the limit at roughly 300 videos an hour, and Siphon reads
 each video twice (once for its details, once to download it).
 
-- YouTube downloads start 20 at once, then about two a minute. The list says so while
-  it applies ("going slowly so YouTube doesn't block you"). A normal batch of 10 or 15
-  videos is not slowed at all, and other sites never are.
+- The first 20 YouTube downloads start as places come free, then about two a minute.
+  The list says so while it applies ("Slowed down for YouTube"). A normal batch of 10
+  or 15 videos is not slowed at all, and other sites never are.
 - If YouTube refuses anyway, everything from YouTube waits 15 minutes and then
   continues. If it is refused again straight away, Siphon stops asking until you press
-  "try now". Refused downloads go back in line; they are not marked as failed.
-- For long lists there are "resume all" (everything stopped or failed) and
-  "remove waiting" (everything that has not started).
+  "Try now". Refused downloads go back in line; they are not marked as failed.
+- For long lists there are "Resume all" (everything paused or failed) and "Clear"
+  (everything finished, failed or not started).
 
 This is a precaution, not a guarantee: YouTube does not publish its limits.
 
 ## Settings
 
-Siphon's version and its update check, the download folder, default quality, default
-format, browser cookies, a button to check the helper programs for updates, and a link
-to uninstall Siphon.
+The download folder, default quality and format, browser cookies, a button that checks
+Siphon and its helper programs for updates, and a button to uninstall Siphon.
 
 Cookies are read from the chosen browser by yt-dlp at download time and are never saved
 by this app. Chrome and Edge often block this on Windows; Firefox works reliably. Leave
@@ -236,11 +266,15 @@ your account.
 | Settings and the saved download list | `%APPDATA%\Siphon` |
 | Downloads and stats files | Your Windows Downloads folder, unless changed in settings |
 | Work in progress | A hidden `.siphon-partial` folder inside the download folder |
-| Thumbnails seen in the channel view | The window's own cache, `%LOCALAPPDATA%\io.github.neqset.siphon` |
+| Thumbnails seen in the window | The window's own cache, `%LOCALAPPDATA%\io.github.neqset.siphon` |
+
+The portable copy keeps all of these except the downloads and the work in progress in a
+`data` folder next to `Siphon.exe`.
 
 Each download works in its own subfolder of `.siphon-partial`, and only the finished
 file is moved out, so partial files stay out of sight and a new download never
-replaces an existing file (a second copy is saved as `name (2).ext`).
+replaces an existing file (a second copy is saved as `name (2).ext`). Taking an
+unfinished download off the list deletes its partial files.
 
 On first run the app downloads yt-dlp, ffmpeg and Deno from their official GitHub
 releases and checks each file against its published SHA-256 checksum. Deno is the
@@ -254,8 +288,10 @@ of the app cannot run in it.
 
 ## Uninstalling
 
-Use the "uninstall Siphon" link at the bottom of Siphon's settings, or Windows
+Use the "Uninstall" button at the bottom of Siphon's settings, or Windows
 Settings > Apps > Installed apps > Siphon > Uninstall. Both open the same uninstaller.
+(The portable copy has none: take unfinished downloads off the list, close it, and
+delete its folder.)
 
 It removes everything Siphon put on the PC: the program, its helper programs and their
 caches, the settings and the saved download list, the window's stored data, the hidden
@@ -311,7 +347,8 @@ cd src-tauri && cargo test     # backend
 
 The [release workflow](.github/workflows/release.yml) checks that the tag, the three
 version numbers and the changelog agree, runs the tests, builds and signs the
-installer, and publishes the release. Installed copies find it the next time they start.
+installer, packs the portable copy, and publishes the release once every file is there.
+Installed copies find it the next time they start.
 
 ## Project layout
 
@@ -323,6 +360,9 @@ index.html, src/        the window (HTML, CSS, TypeScript)
   stats.ts              which downloads go into a stats file, and what a file can hold
   update.ts             what the window says about a new version of Siphon
   errors.ts             the helper programs' errors in plain words
+  links.ts              finding the links in pasted text
+  retry.ts              which failures are tried again, and when
+  thumbs.ts             the pictures in the list
   youtube.ts            recognising a YouTube video in a link
   api.ts                typed calls into the backend
   format.ts             sizes, speeds, times as text
@@ -338,10 +378,13 @@ src-tauri/src/          the backend (Rust)
   settings.rs           the settings
   paths.rs              where files are kept
   proc.rs               running helper programs without a console window
+  lookups.rs            lookups that can be cancelled
+  net.rs                choosing the kind of internet address that works
   leftovers.rs          keeping track of what an uninstall has to clear
 src-tauri/tests/        sample yt-dlp answers used by the backend tests
 src-tauri/windows/      the uninstaller's clean-up, and the installer's English texts
 scripts/release.mjs     checks a release before it is built, reads its notes
+scripts/portable.ps1    packs the portable copy
 .github/workflows/      the tests, and the build of each release
 ```
 

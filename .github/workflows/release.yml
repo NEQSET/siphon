@@ -3,7 +3,11 @@
 # GitHub's own Windows machine builds the installer from the code in this
 # repository, signs the update file, and puts both on the Releases page
 # together with latest.json, the small file every installed Siphon reads to
-# learn that a newer version exists.
+# learn that a newer version exists. The same program is also packed into a
+# ZIP file that needs no installation. GitHub records which code and which
+# run the files came from, so that anyone can check them.
+#
+# The release stays a hidden draft until every file is in place.
 #
 # Needs one repository secret (Settings > Secrets and variables > Actions):
 #   TAURI_SIGNING_PRIVATE_KEY   the private half of the update signing key
@@ -27,6 +31,10 @@ jobs:
     runs-on: windows-latest
     permissions:
       contents: write
+      # For the record of where the files came from.
+      id-token: write
+      attestations: write
+      artifact-metadata: write
     steps:
       - uses: actions/checkout@v7
 
@@ -67,7 +75,7 @@ jobs:
         run: cargo test --locked
         working-directory: src-tauri
 
-      - name: Build, sign and publish
+      - name: Build and sign
         uses: tauri-apps/tauri-action@v1
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -77,7 +85,39 @@ jobs:
           tagName: ${{ github.ref_name }}
           releaseName: "Siphon __VERSION__"
           releaseBody: ${{ steps.notes.outputs.body }}
-          releaseDraft: false
+          releaseDraft: true
           prerelease: false
           uploadUpdaterJson: true
           updaterJsonPreferNsis: true
+
+      - name: Pack the portable copy and list the checksums
+        shell: pwsh
+        run: |
+          $version = "${{ github.ref_name }}".TrimStart("v")
+          New-Item -ItemType Directory upload | Out-Null
+          Copy-Item "src-tauri/target/release/bundle/nsis/Siphon_${version}_x64-setup.exe" upload
+          ./scripts/portable.ps1 -Program src-tauri/target/release/siphon.exe -Out "upload/Siphon_${version}_x64-portable.zip"
+          $sums = Get-ChildItem upload | ForEach-Object {
+            "$((Get-FileHash $_ -Algorithm SHA256).Hash.ToLower())  $($_.Name)"
+          }
+          # Plain line ends, or "sha256sum -c" takes them for part of the names.
+          Set-Content SHA256SUMS.txt -Value (($sums -join "`n") + "`n") -NoNewline
+          Get-Content SHA256SUMS.txt
+
+      - name: Record where the files came from
+        uses: actions/attest@v4
+        with:
+          subject-path: |
+            upload/*
+            src-tauri/target/release/siphon.exe
+
+      # The text about the files is added here and not above, because Siphon
+      # shows the text above as "what's new".
+      - name: Publish
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cat scripts/which-file.md >> release-notes.md
+          gh release upload "$GITHUB_REF_NAME" upload/*-portable.zip SHA256SUMS.txt --clobber
+          gh release edit "$GITHUB_REF_NAME" --notes-file release-notes.md --draft=false --latest

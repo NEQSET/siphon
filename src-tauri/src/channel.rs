@@ -1,7 +1,7 @@
 //! YouTube channels: telling a channel link from a video link, and reading
 //! a channel's uploads one page at a time for the picker in the window.
 
-use crate::proc::{self, RunError};
+use crate::proc::RunError;
 use crate::ytdlp::{self, count, seconds, text};
 use crate::{AppState, settings, stats};
 use serde::{Deserialize, Serialize};
@@ -15,7 +15,7 @@ const CHANNEL_PAGE: u32 = 50;
 /// video every time, so each page costs more than the one before it.
 const MAX_START: u32 = 10_000;
 /// How long YouTube gets to answer for one page.
-const LISTING_LIMIT: Duration = Duration::from_secs(90);
+const LISTING_LIMIT: Duration = Duration::from_secs(120);
 
 const UNREADABLE: &str = "Could not read that channel's video list.";
 
@@ -63,12 +63,19 @@ pub fn parse_channel_url(url: &str) -> Option<ChannelLink> {
         && url.username().is_empty()
         && url.password().is_none()
         && url.port().is_none()
-        && matches!(url.host_str(), Some("youtube.com" | "www.youtube.com" | "m.youtube.com"));
+        && matches!(
+            url.host_str(),
+            Some("youtube.com" | "www.youtube.com" | "m.youtube.com" | "music.youtube.com")
+        );
     if !plain_youtube {
         return None;
     }
     let mut segments = url.path_segments()?.filter(|s| !s.is_empty());
     let first = segments.next()?;
+    // YouTube Music has the same channels, but only under their ids.
+    if url.host_str() == Some("music.youtube.com") && first != "channel" {
+        return None;
+    }
     let identity = if is_handle(first) {
         first.to_string()
     } else if matches!(first, "channel" | "c" | "user") {
@@ -311,6 +318,7 @@ fn explain_listing_error(stderr: &str, start: u32) -> Result<ChannelPage, String
 pub async fn list_channel(
     app: AppHandle,
     state: State<'_, AppState>,
+    lookup: String,
     url: String,
     tab: ChannelTab,
     start: u32,
@@ -328,24 +336,29 @@ pub async fn list_channel(
     let mut settings = settings::load(&app, &state.paths);
     settings.cookies_browser = "off".into();
 
-    let mut cmd = ytdlp::base(&state.paths, &settings);
-    cmd.args(["--flat-playlist", "-J", "--no-warnings"])
-        // A listing only carries "3 weeks ago"; this has yt-dlp pass that on as a rough date.
-        .args(["--extractor-args", "youtubetab:approximate_date"])
-        // Without this, a list that YouTube cut short looks like the end of the channel.
-        .args(["--extractor-args", "youtube:raise_incomplete_data"])
-        // One more than a page, to learn whether anything comes after it.
-        .args(["--playlist-items", &format!("{start}:{}", start + CHANNEL_PAGE)])
-        .arg("--")
-        .arg(format!("{}/{}", link.base, tab.path()));
+    let address = format!("{}/{}", link.base, tab.path());
+    let cmd = async {
+        let mut cmd = ytdlp::command(&state.paths, &settings, &address).await;
+        cmd.args(["--flat-playlist", "-J", "--no-warnings"])
+            .args(["--socket-timeout", ytdlp::LOOKUP_SOCKET_TIMEOUT])
+            // A listing only carries "3 weeks ago"; this has yt-dlp pass that on as a rough date.
+            .args(["--extractor-args", "youtubetab:approximate_date"])
+            // Without this, a list that YouTube cut short looks like the end of the channel.
+            .args(["--extractor-args", "youtube:raise_incomplete_data"])
+            // One more than a page, to learn whether anything comes after it.
+            .args(["--playlist-items", &format!("{start}:{}", start + CHANNEL_PAGE)])
+            .arg("--")
+            .arg(&address);
+        cmd
+    };
 
     // The picker may ask for all three tabs at once; YouTube is asked for
     // two at a time at most.
-    let _slot = state.listing_slots.acquire().await.map_err(|_| UNREADABLE.to_string())?;
-    let out = match proc::output_with_timeout(cmd, LISTING_LIMIT).await {
+    let out = match state.lookups.run(&lookup, LISTING_LIMIT, Some(&state.listing_slots), cmd).await {
         Ok(out) => out,
         Err(RunError::Start(e)) => return Err(format!("Could not start yt-dlp: {e}")),
-        Err(RunError::TimedOut) => return Err("YouTube took too long to answer. Try again.".into()),
+        Err(RunError::TimedOut) => return Err("YouTube did not answer in time".into()),
+        Err(RunError::Stopped) => return Err("Stopped".into()),
     };
     if !out.status.success() {
         return explain_listing_error(&String::from_utf8_lossy(&out.stderr), start);
@@ -497,6 +510,11 @@ mod tests {
         assert_eq!(link("http://www.youtube.com:443/@Name"), None);
         assert_eq!(link("https://www.youtube.com./@Name"), None);
         assert_eq!(link("https://music.youtube.com/@Name"), None);
+        assert_eq!(link("https://music.youtube.com/playlist?list=OLAK5uy_x"), None);
+        assert_eq!(
+            link("https://music.youtube.com/channel/UCSMOQeBJ2RAnuFungnQOxLg"),
+            found("https://www.youtube.com/channel/UCSMOQeBJ2RAnuFungnQOxLg", ChannelTab::Videos)
+        );
         assert_eq!(link("https://www.youtube-nocookie.com/@Name"), None);
         assert_eq!(link("https://youtu.be/x"), None);
         assert_eq!(link("https://youtu.be/@Name"), None);

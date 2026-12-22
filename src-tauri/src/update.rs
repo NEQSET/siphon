@@ -93,7 +93,11 @@ pub async fn check_app_update(
     // event, so helper programs still running are stopped here.
     let handle = app.clone();
     let updater = builder
-        .on_before_exit(move || handle.state::<AppState>().jobs.kill_all())
+        .on_before_exit(move || {
+            let state = handle.state::<AppState>();
+            state.jobs.kill_all();
+            state.lookups.kill_all();
+        })
         .build()
         .map_err(explain)?;
 
@@ -116,6 +120,10 @@ pub async fn install_app_update(
     state: State<'_, AppState>,
     pending: State<'_, PendingUpdate>,
 ) -> Result<(), String> {
+    if crate::paths::portable_data().is_some() {
+        // The installer would put a second Siphon next to this one.
+        return Err("This copy is replaced by hand. Get the new ZIP from the releases page.".into());
+    }
     // The window keeps the button off while downloads run; this is the
     // same rule for anything that gets past the window.
     if !state.jobs.is_empty() {

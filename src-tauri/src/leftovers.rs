@@ -11,7 +11,7 @@
 //!    Those are removed the next time Siphon starts.
 
 use crate::paths::AppPaths;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 /// The name of the work folder inside a download folder. The uninstaller
@@ -80,6 +80,19 @@ pub fn note_work_folder(paths: &AppPaths, work_folder: &Path) {
         let _ = std::fs::create_dir_all(&paths.config);
         let _ = std::fs::write(&file, encode(&next));
     }
+}
+
+/// Every work folder there may be: the one in `current`, the download folder
+/// in use, and those noted earlier in folders used before.
+pub fn work_folders(paths: &AppPaths, current: &Path) -> Vec<PathBuf> {
+    let list = std::fs::read(paths.work_folders_file()).map(|bytes| decode(&bytes)).unwrap_or_default();
+    let mut folders = vec![current.join(WORK_FOLDER)];
+    for entry in list.iter().filter(|entry| names_work_folder(entry)).map(PathBuf::from) {
+        if entry.is_absolute() && !folders.contains(&entry) {
+            folders.push(entry);
+        }
+    }
+    folders
 }
 
 /// Is this the name the updater gives the folder it downloads an installer

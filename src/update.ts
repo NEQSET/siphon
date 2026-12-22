@@ -58,16 +58,16 @@ function shorten(line: string): string {
 export function updateBlocker(running: number): string | null {
   if (running <= 0) return null;
   return running === 1
-    ? "1 download is still running. The update can start once it is done or stopped."
-    : `${running} downloads are still running. The update can start once they are done or stopped.`;
+    ? "1 download is still running. Finish or pause it first."
+    : `${running} downloads are still running. Finish or pause them first.`;
 }
 
 /** The question behind the update button. */
-export function updateQuestion(update: AppUpdate): string {
-  return (
-    `Siphon ${update.version} is available (you have ${update.currentVersion}). ` +
-    "Updating closes Siphon, installs the new version and opens it again. Your download list is kept."
-  );
+export function updateQuestion(update: AppUpdate, portable = false): string {
+  if (portable) {
+    return `Siphon ${update.version} is out. Close Siphon, then put the Siphon.exe from the new ZIP in place of this one.`;
+  }
+  return `Siphon ${update.version} is ready. Siphon closes and opens again; your list is kept.`;
 }
 
 /** What the update button says when the mouse rests on it. */
@@ -77,10 +77,11 @@ export function updateTitle(update: AppUpdate): string {
 
 /** The line under "Siphon" in the settings. */
 export function versionNote(current: string, state: "idle" | "checking" | "current" | AppUpdate | { failed: string }): string {
-  const version = `version ${current}`;
+  const version = `Siphon ${current}`;
   if (state === "idle") return version;
   if (state === "checking") return `${version} · checking…`;
   if (state === "current") return `${version} · up to date`;
   if ("failed" in state) return `${version} · could not check: ${state.failed}`;
+  // The button next to it says "Update…".
   return `${version} · ${state.version} is available`;
 }
