@@ -4,8 +4,10 @@
 
 # Siphon
 
-**Download videos in bulk: a list of links, a playlist, or a whole YouTube channel.**<br>
-Paste a channel link, tick the videos you want, and Siphon downloads them all.<br>
+**Download videos in bulk from 1,000+ sites.**<br>
+YouTube, Instagram, TikTok, X, Facebook, Reddit, Vimeo, Twitch, SoundCloud and many more.<br>
+Paste one link, a whole list, a playlist, or an entire YouTube channel.
+
 A small, quiet app for Windows. No ads, no account, no tracking.
 
 [![Latest release](https://img.shields.io/github/v/release/NEQSET/siphon?label=release&color=c98b6b)](https://github.com/NEQSET/siphon/releases/latest)
@@ -19,31 +21,47 @@ A small, quiet app for Windows. No ads, no account, no tracking.
 
 </div>
 
+## Works with 1,000+ sites
+
 Siphon is a small window on top of [yt-dlp](https://github.com/yt-dlp/yt-dlp) and
-[ffmpeg](https://ffmpeg.org), so it works with YouTube, Instagram, Dailymotion and the
-[many other sites yt-dlp supports](https://github.com/yt-dlp/yt-dlp/blob/master/supportedsites.md).
+[ffmpeg](https://ffmpeg.org), so it can download from the sites yt-dlp knows:
+[see the full list](https://github.com/yt-dlp/yt-dlp/blob/master/supportedsites.md).
+Bulk downloading works for all of them, and YouTube channels get a view of their own:
+
+| | YouTube | Other sites |
+| --- | :---: | :---: |
+| One video, in the quality and format you pick | ✓ | ✓ |
+| A long list of links, even from different sites | ✓ | ✓ |
+| Playlists and posts with several videos | ✓ | where yt-dlp can read them |
+| A whole channel, with pictures and tick boxes | ✓ | – |
+
+Sites change all the time, so now and then one stops working until yt-dlp catches up;
+Siphon keeps yt-dlp up to date by itself. Private videos and those that need an account
+only work with [browser cookies](#settings), and videos with copy protection, as on paid
+streaming services, not at all.
 
 ## Three ways to download
 
-### 1. A whole channel: tick and choose
+### 1. Many links at once, from any site
+
+Copy a list of links from anywhere, one per line, and paste it. They can come from
+different sites. Every link joins the download list at your default quality and format.
+Three download at the same time and the rest wait their turn. A link that fails is
+marked and skipped; the others carry on. A playlist link works too: Siphon asks first,
+then adds all of its videos.
+
+### 2. A whole YouTube channel: tick and choose
 
 Paste a YouTube channel link. Siphon lists everything on the channel, newest first:
 videos, Shorts and past live streams, each with its thumbnail, title, length and view
 count. Tick the ones you want, or press "All", then "Add". They join the
 download list and Siphon works through them.
 
-### 2. Many links at once
-
-Copy a list of links from anywhere, one per line, and paste it. Every link joins the
-download list at your default quality and format. Three download at the same time and
-the rest wait their turn. A link that fails is marked and skipped; the others carry on.
-A playlist link works too: Siphon asks first, then adds all of its videos.
-
 ### 3. One video, exactly as you want it
 
-Paste a single link and Siphon shows what that video really offers: every resolution
-from 360p to 8K, as MP4, MKV or WebM, or just the audio as MP3 or M4A, or only the
-thumbnail. Pick, and download.
+Paste a single link from any site and Siphon shows what that video really offers: every
+resolution from 360p to 8K, as MP4, MKV or WebM, or just the audio as MP3 or M4A, or
+only the thumbnail. Pick, and download.
 
 <div align="center">
 <img src="assets/screenshot-main.png" width="620" alt="Siphon with a video's qualities and formats on show, and two downloads in the list">
@@ -119,6 +137,7 @@ The check is one request to GitHub for a small file
 
 ## Everything it does
 
+- **1,000+ sites,** everything yt-dlp supports, one by one or in bulk.
 - **Video from 360p to 8K as MP4, MKV or WebM.** Only the resolutions a video really
   has are offered.
 - **Video is never re-encoded.** The best video and best audio for the chosen
@@ -135,8 +154,8 @@ The check is one request to GitHub for a small file
   channel's videos, Shorts and past live streams, newest first and 50 at a time, each
   with its thumbnail, title, length and view count. Tick the ones you want and they
   join the download list at your default quality and format.
-- **Batches.** Paste several links, one per line, and they are queued at your default
-  quality and format. Three download at a time; a link that fails is marked and skipped.
+- **Batches.** Paste several links, one per line and from any mix of sites, and they are
+  queued at your default quality and format. Three download at a time; a link that fails is marked and skipped.
 - **Playlists only when you say so.** A playlist link asks before adding its videos. Of a
   YouTube mix, which has no end, the first 100 are offered.
 - **Stats for what you downloaded.** The chart button writes the title, views, likes,
