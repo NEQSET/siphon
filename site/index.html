@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Siphon: download videos in bulk, free for Windows</title>
+<meta name="description" content="Paste one link, a hundred links or a whole YouTube channel. Siphon downloads the videos from 1,000+ sites, up to 8K. Free, open source, no ads, no account. For Windows 10 and 11.">
+<meta name="theme-color" content="#0d0b0b">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Siphon: download videos in bulk">
+<meta property="og:description" content="One link, a hundred links or a whole YouTube channel, from 1,000+ sites. Free and open source, for Windows.">
+<!-- The next three need the full address of the site. Change them if it lives somewhere else. -->
+<link rel="canonical" href="https://neqset.github.io/siphon/">
+<meta property="og:url" content="https://neqset.github.io/siphon/">
+<meta property="og:image" content="https://neqset.github.io/siphon/img/share.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Siphon. A long list of links, from 1,000+ sites. Free and open source, for Windows.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="img/icon-32.png" type="image/png" sizes="32x32">
+<link rel="icon" href="img/icon.svg" type="image/svg+xml" sizes="any">
+<link rel="apple-touch-icon" href="img/icon-180.png">
+<link rel="preload" href="fonts/inter-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<noscript><style>.app, .pause, #play, .wall, .bar, .try, .picker { display: none !important; }</style></noscript>
+</head>
+<body>
+
+<a class="skip" href="#main">Skip to the content</a>
+
+<!-- The logo, drawn once and used everywhere on the page. -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="mark" viewBox="272 220 480 700">
+    <path d="M342 557 V375 A85 85 0 0 1 427 290 H597 A85 85 0 0 1 682 375 V690" fill="none" stroke="currentColor" stroke-width="100" stroke-linecap="round"/>
+    <circle cx="682" cy="842" r="58" fill="#d08f6c"/>
+  </symbol>
+</svg>
+
+<header class="nav">
+  <a class="brand" href="#top" aria-label="Siphon, back to the top"><svg><use href="#mark"/></svg>Siphon</a>
+  <nav aria-label="On this page">
+    <a href="#film">The film</a>
+    <a href="#how">What it does</a>
+    <a href="#safe">Is it safe?</a>
+    <a href="https://github.com/NEQSET/siphon">GitHub</a>
+  </nav>
+  <a class="btn small" href="#download">Download</a>
+</header>
+
+<main id="main">
+
+<!-- ================= first screen ================= -->
+<section class="hero" id="top">
+  <div class="hero-text">
+    <h1>Download videos in&nbsp;bulk.</h1>
+    <p class="lead">Paste one link, a hundred links or a whole YouTube channel. Siphon works through the list and saves the videos to your PC, from 1,000+ sites.</p>
+    <div class="cta">
+      <a class="btn" data-get="setup" href="https://github.com/NEQSET/siphon/releases/download/v0.4.0/Siphon_0.4.0_x64-setup.exe">Download for Windows</a>
+      <button class="btn" id="share" type="button" hidden>Send this page to your PC</button>
+      <a class="btn quiet" href="#film">Watch the film</a>
+    </div>
+    <p class="fine" id="fine">Free and open source. For Windows 10 and 11.</p>
+  </div>
+
+  <div class="app" id="app" aria-hidden="true">
+    <div class="app-top"><svg class="app-mark"><use href="#mark"/></svg><svg class="i"><use href="#i-min"/></svg><svg class="i"><use href="#i-close"/></svg></div>
+    <div class="app-sum" id="appSum">3 running · 37 done</div>
+    <div class="rows" id="rows"></div>
+  </div>
+
+  <canvas id="flow" aria-hidden="true"></canvas>
+  <button class="pause" id="pause" type="button" aria-pressed="false" aria-label="Stop the moving pictures"><svg class="i"><use href="#i-pause"/></svg><svg class="i"><use href="#i-play"/></svg></button>
+</section>
+
+<!-- ================= the film ================= -->
+<section class="film night">
+  <div class="wrap">
+    <h2 id="film">See it in 43 seconds.</h2>
+    <div class="player" id="player">
+      <video id="video" preload="none" playsinline poster="film/cover.webp" src="film/siphon-film.mp4" aria-label="The Siphon film. Pasted links turn into a download list that empties by itself, a whole channel is ticked at once, and one picture sharpens from 360p to 8K."></video>
+      <button id="play" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.2v13.6a.8.8 0 0 0 1.2.7l11-6.8a.8.8 0 0 0 0-1.4l-11-6.8A.8.8 0 0 0 8 5.2z"/></svg><span>Play, with sound</span></button>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 1. many links ================= -->
+<section class="many paper" id="how">
+  <div class="wrap two">
+    <div>
+      <h2>100 links. <span class="rust">One&nbsp;paste.</span></h2>
+      <p>Copy your links from anywhere, one per line, and paste them all at once. They can come from different sites.</p>
+      <p>Three download at the same time and the rest wait their turn. If one fails, it is marked and the others carry on.</p>
+      <ul class="links" aria-hidden="true" id="links"></ul>
+    </div>
+    <figure>
+      <img class="window" src="img/app-batch.webp" width="1240" height="1440" loading="lazy" alt="Siphon in the middle of a batch: three videos done, three running with progress bars, one waiting.">
+      <figcaption>Siphon itself, halfway through a batch.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- ================= 2. a whole channel ================= -->
+<section class="channel paper">
+  <div class="wrap head">
+    <h2>Love a channel? <br>Tick what you want.</h2>
+    <p>Paste a YouTube channel link and Siphon lists its videos, Shorts and past live streams, newest first and 50 at a time. Take one, take ten, or take all of them.</p>
+  </div>
+  <div>
+  <div class="wall" id="wall" role="group" aria-label="Try it: tick some videos of a made-up channel"></div>
+  <div class="bar">
+    <svg class="bar-mark" aria-hidden="true"><use href="#mark"/></svg>
+    <strong id="barName">Slow Planet</strong>
+    <button type="button" class="textlink" id="all">All</button>
+    <button type="button" class="textlink" id="none">None</button>
+    <span class="bar-fmt">1080p MP4</span>
+    <button type="button" class="btn small" id="add">Add 5</button>
+  </div>
+  </div>
+  <p class="try" id="wallNote" role="status">Go ahead, tick some. This is only a demo with a made-up channel, so nothing is downloaded.</p>
+</section>
+
+<!-- ================= 3. one video ================= -->
+<section class="one night">
+  <div class="wrap two wide-right">
+    <div>
+      <h2>One video, exactly as you want&nbsp;it.</h2>
+      <p>Paste a single link and Siphon shows what that video really offers: every resolution from 360p to 8K, as MP4, MKV or WebM. Or just the sound, or only the thumbnail.</p>
+      <p>Video is never re-encoded, so it loses nothing on the way to you.</p>
+    </div>
+    <div class="picker">
+      <div class="screen"><canvas id="pic" width="1344" height="756" role="img" aria-label="A hummingbird at a flower, sharper or blockier with the quality you pick"></canvas><span class="big" id="picLabel" aria-hidden="true">720p</span></div>
+      <div class="seg" id="quality" role="group" aria-label="Quality"></div>
+      <div class="seg" id="format" role="group" aria-label="File type"></div>
+      <p class="picked"><span id="picked" role="status">720p MP4</span><span class="hint">The blocks are exaggerated so you can see the steps.</span></p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 1,000+ sites ================= -->
+<section class="sites" id="sites">
+  <div class="wrap">
+    <h2><span class="count" id="count">1,000+</span><canvas id="dots" aria-hidden="true"></canvas><span class="after">sites. One app.</span></h2>
+    <ul class="names" id="names"></ul>
+    <div class="sites-text">
+      <p>Siphon is built on yt-dlp and works with the sites yt-dlp knows. <a href="https://github.com/yt-dlp/yt-dlp/blob/master/supportedsites.md">See the full list</a>.</p>
+      <p>Sites change all the time, so now and then one stops working until yt-dlp catches up. Siphon keeps yt-dlp up to date by itself. Videos with copy protection, as on paid streaming services, cannot be downloaded.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= no ads ================= -->
+<section class="no paper">
+  <img class="float f1" src="img/wall/cat.webp" alt="" loading="lazy" width="480" height="270">
+  <img class="float f2" src="img/wall/aurora.webp" alt="" loading="lazy" width="480" height="270">
+  <img class="float f3" src="img/wall/coast.webp" alt="" loading="lazy" width="480" height="270">
+  <img class="float f4" src="img/wall/ramen.webp" alt="" loading="lazy" width="480" height="270">
+  <div class="wrap">
+    <h2>No ads. <svg class="hand" id="hand" viewBox="-12 20 672 106" role="img" aria-label="Just your videos."><path d="M9.2 34.9Q7.3 34.9 5.8 33.8Q4.3 32.6 3.4 31.2Q2.5 29.8 2.5 29.1Q2.5 28 3.6 27Q4.6 26 5.7 26Q6.4 26 7 26.6Q7.5 27.3 8.2 28.6Q8.9 30 9.6 30.7Q9.9 31 10.9 32Q11.8 32.9 11.8 33.2Q11.8 34.9 9.2 34.9M4.6 119.4Q0.4 119.4-2.6 118Q-5.6 116.5-7.1 114.5Q-8.6 112.5-8.6 110.7Q-8.6 109.9-8 109.1Q-7.3 108.3-6.9 108.3Q-6.3 108.3-6 108.8Q-5.6 109.3-5.4 109.6Q-3.4 112.3-1.5 113.7Q0.5 115.1 3.3 115.1Q7.7 115.1 9.4 112.2Q11.1 109.2 11.1 103.1Q11.1 99.8 10.7 94.8Q10.2 89.9 9.7 85.5Q9.6 84.1 9.4 82.7Q9.2 81.3 9.1 79.9Q8.5 73.1 7.1 64Q6.1 57.3 6.1 55.6Q6.1 54.2 6.4 53.8Q6.7 53.3 8 53.3Q9.8 53.3 10.8 55.8Q11.7 58.2 12.1 63.2Q12.5 69.2 13.9 80.5Q15.9 98.9 15.9 102.6Q15.9 111 12.8 115.2Q9.7 119.4 4.6 119.4M65.2 101.7Q63.2 101.7 61.5 97.5Q59.9 93.3 59.5 88.8Q59.1 84.5 58.9 71.4Q58.8 69.3 58.8 67.2Q58.8 65 58.7 63.5Q55.8 70.4 50.8 79.2Q45.8 88 40.8 94.3Q35.7 100.6 32.5 100.6Q29.2 100.6 28.2 97.1Q27.1 93.6 27.1 86Q27.1 78.9 29 69.9Q30.8 60.9 33.2 56.2Q34.2 54.1 34.9 53.3Q35.6 52.6 36.5 52.6Q39 52.6 39 53.6Q39 54.1 38 55.9Q35.3 60.9 33.3 67.9Q31.3 74.9 31.3 86.7Q31.3 94.6 33.5 94.6Q36.1 94.6 40.5 88.8Q45 83.1 49.4 75.1Q53.8 67.1 56.1 61.2Q56.9 59.2 57.9 55Q58.2 53.3 58.5 52.5Q58.8 51.8 59.2 51.8Q60.3 51.8 61.6 52.7Q62.9 53.6 62.9 54.6Q62.9 59.4 63.3 71Q63.6 82.7 64.1 87.2Q64.5 91.1 65.5 93.3Q66.6 95.5 67.6 96.8Q68.6 98 68.6 98.3Q68.6 99.9 67.7 100.8Q66.8 101.7 65.2 101.7M87.8 103.4Q83.5 103.4 82 102.6Q80.5 101.8 80.5 100.4Q80.5 99.5 82.8 97.3Q85.1 95 85.9 95Q87.1 95 87.1 95.5Q87.1 95.9 86.6 96.3Q86.1 96.7 86.1 97Q86.1 97.4 87.4 97.8Q88.6 98.2 90.4 98.2Q94.6 98.2 98.9 96.7Q103.1 95.1 105.8 92.6Q108.5 90.1 108.5 87.3Q108.5 84.6 106.8 83Q105.1 81.4 102.6 80.7Q100 79.9 94 78.5Q87.4 77 83.8 75.8Q80.1 74.7 77.9 73Q75.7 71.2 75.7 68.5Q75.7 63.7 80.4 59.7Q85.1 55.7 91.2 53.4Q97.3 51.1 100.6 51.1Q104 51.1 104 53.1Q104 54.3 103.2 55.8Q102.4 57.2 100.8 57.2Q100.2 57.2 99.5 56.8Q98.8 56.3 98.1 56.3Q96.1 56.3 91.8 57.6Q87.5 58.9 84 61.5Q80.5 64.1 80.5 67.8Q80.5 70.2 83.3 71.3Q86 72.5 93.5 74.2Q94.4 74.5 95.3 74.7Q96.2 74.8 96.9 75Q104.6 76.8 108.7 79.1Q112.8 81.4 112.8 86Q112.8 90.4 109.3 94.5Q105.7 98.5 99.9 101Q94.1 103.4 87.8 103.4M158.9 62.6Q149.7 64.2 148.6 64.4L142.1 65.5Q142.1 70.7 142.3 76.4Q142.4 82.1 142.7 86.4Q143.1 92.2 144.1 95.3Q145.1 98.4 145.2 98.8Q145.2 99.8 143.9 100.7Q142.7 101.5 141.6 101.5Q141 101.5 140.6 101.2Q140.2 100.8 139.9 100Q139.3 98.6 138.8 94.8Q138.2 91 137.9 86.4Q137.6 82.3 137.4 76.8Q137.3 71.4 137.3 66.3Q131.7 67.2 125.8 68.5Q120.5 69.6 119.5 69.6Q118.3 69.6 117.3 68.9Q116.2 68.2 116.2 67Q116.2 65.7 117.1 65.3Q118 64.9 120.1 64.9Q121.6 64.9 124.5 64.3Q127.4 63.8 128.2 63.6Q134.9 62.3 137.3 61.9Q137.3 59.8 137.1 56.4Q136.9 51.8 136.9 49.4Q136.9 45.5 137.2 43.3Q137.4 41.2 138.1 39.5Q138.9 37.5 141.1 37.5Q142 37.5 142.3 37.8Q142.6 38.1 142.6 38.9Q142.6 39.5 142.1 42.4Q141.6 45.3 141.6 50.1Q141.6 53.8 141.8 58.4L141.9 61.1Q146.4 60.4 159.7 57.4Q160.5 57.2 161.1 56Q161.6 54.8 162.2 54.8Q163.3 54.8 164.4 56Q165.6 57.3 165.6 58.6Q165.6 60.3 164.2 61.2Q162.7 62.1 158.9 62.6M231.4 65.8Q230.2 74.6 230.1 75.7Q228.8 88 228.3 94.5Q227.7 100.9 227.7 106.1Q227.7 110.4 228.4 112.9Q229 115.4 229.8 116.8Q230.5 118.3 230.5 118.6Q230.5 119.5 228.9 120.2Q227.3 120.9 225.6 120.9Q224.3 120.9 223.6 117.4Q222.8 113.9 222.8 106.5Q222.8 100.9 223.9 91.4L225.4 77.6Q222.7 82.8 218.8 87.5Q214.8 92.3 210.6 92.3Q206.7 92.3 203.6 85.5Q200.5 78.7 198.8 70.1Q197 61.5 197 57.5Q197 55 198.5 55Q200.7 55 201.3 59.1Q205.1 86.9 211.9 86.9Q214.6 86.9 216.7 84.8Q218.7 82.6 221.5 78.1Q222.8 76 224.3 72.5Q225.8 69 226.6 66.7L227.3 56.6Q227.5 54.3 227.9 53.3Q228.3 52.4 229.5 52.4Q230.5 52.4 231.5 53.5Q232.5 54.7 232.5 55.8Q232.5 58.1 231.4 65.8M253.4 100.7Q246.7 100.7 243.5 97Q240.3 93.3 240.3 87.8Q240.3 83 242.1 75.9Q243.8 68.8 247 63.2Q247.2 62.8 248.7 60.3Q250.1 57.7 251.9 56.3Q253.7 55 255.7 55Q256.6 55 257.4 55.4Q258.1 55.9 258.1 56.6Q258.1 56.8 257.6 57.5Q257 58.3 256.7 58.7Q253.3 62.8 251.2 66.8Q248.4 71.9 246.9 76.9Q245.3 81.9 245.3 87.8Q245.3 95.7 254.9 95.7Q259.4 95.7 263.3 93.1Q267.1 90.5 269.4 86.8Q271.7 83 271.7 79.9Q271.7 76.4 269.4 73.8Q267.1 71.2 263.1 68.3Q260.5 66.4 259.3 65.2Q258.1 64 258.1 63.2Q258.1 62 259.8 61.3Q261.5 60.5 263.8 60.5Q265.1 60.5 265.5 60.6Q265.9 60.8 265.9 61.2Q265.9 61.4 265.6 61.9Q265.2 62.3 265.2 62.6Q265.2 62.9 267.2 64.6Q271.2 67.9 273.9 71.3Q276.6 74.7 276.6 79.3Q276.6 83.2 273.7 88.3Q270.8 93.4 265.5 97Q260.2 100.7 253.4 100.7M323 101.7Q321 101.7 319.4 97.5Q317.7 93.3 317.3 88.8Q316.9 84.5 316.7 71.4Q316.6 69.3 316.6 67.2Q316.6 65 316.5 63.5Q313.6 70.4 308.6 79.2Q303.6 88 298.6 94.3Q293.5 100.6 290.3 100.6Q287 100.6 286 97.1Q284.9 93.6 284.9 86Q284.9 78.9 286.8 69.9Q288.6 60.9 291 56.2Q292 54.1 292.7 53.3Q293.4 52.6 294.3 52.6Q296.8 52.6 296.8 53.6Q296.8 54.1 295.8 55.9Q293.1 60.9 291.1 67.9Q289.1 74.9 289.1 86.7Q289.1 94.6 291.3 94.6Q293.9 94.6 298.4 88.8Q302.8 83.1 307.2 75.1Q311.6 67.1 313.9 61.2Q314.7 59.2 315.7 55Q316 53.3 316.3 52.5Q316.6 51.8 317 51.8Q318.1 51.8 319.4 52.7Q320.7 53.6 320.7 54.6Q320.7 59.4 321.1 71Q321.4 82.7 321.9 87.2Q322.3 91.1 323.4 93.3Q324.4 95.5 325.4 96.8Q326.4 98 326.4 98.3Q326.4 99.9 325.5 100.8Q324.6 101.7 323 101.7M365.5 61.1Q364.8 61.1 364.1 60.5Q363.5 59.9 362.7 58.8Q362 57.8 360.9 57.1Q359.7 56.4 358.5 56.4Q355.6 56.4 350.7 64Q345.8 71.7 341.1 83.3Q341.2 85.6 341.4 89.1Q341.7 92.6 341.8 94.3L342.1 98.3Q342.1 99.7 341.5 100.8Q340.9 101.8 339.3 101.8Q337.6 101.8 337.1 97.3Q336.6 92.7 336.5 84Q336.4 81.8 336.4 77.7Q336.3 73.6 336.1 67.9Q335.8 59.3 335.8 55.6Q335.8 53.3 338.6 53.3Q340.3 53.3 340.6 54.8Q341 56.2 341 60.3L341 76.2Q344 68.5 347.5 62.9Q351 57.3 354.4 54.3Q357.7 51.4 360.3 51.4Q362.5 51.4 364.5 52.4Q366.5 53.4 367.7 54.9Q368.9 56.5 368.9 57.9Q368.9 58.8 367.6 59.9Q366.4 61.1 365.5 61.1M450.8 52Q445.6 57.9 441.1 68.9Q436.6 79.9 434 92.7Q433.7 94.2 433 98.7L432.5 102.2Q432.2 103.8 431.1 104.7Q430.1 105.6 427.5 105.6Q427 105.6 424.1 99.5Q421.2 93.5 418 86.5L413.7 77.1Q409.8 68.6 407.2 63.8Q404.6 59 403.4 59Q403 59 402.7 59.5Q402.5 60 402.2 60Q401.7 60 401.3 59.5Q401 59.1 401 58.6Q401 57.3 402.4 55.2Q403.9 53.1 405.3 53.1Q406.3 53.1 406.8 53.5Q407.3 53.9 407.7 54.4Q408.1 54.9 408.3 55.2Q410.7 58.2 416.6 71Q418.7 75.5 427 94.5L429.3 99.8Q429.3 97.2 430.3 91.4Q432.5 79.6 436.9 68Q441.3 56.4 447.2 48.6Q448.4 47 449.1 46.3Q449.9 45.7 451.1 45.7Q451.6 45.7 452.7 47.3Q453.8 48.8 453.8 49.3Q453.8 49.8 452.4 50.7Q451.1 51.6 450.8 52M461.5 38.9Q459.8 38.9 458 37.5Q456.3 36.1 456.3 35.2Q456.3 34.1 457.3 33.1Q458.4 32.1 459.5 32.1Q461 32.6 462 33.7Q462.8 34.5 463.8 35.8Q464.8 37.1 464.8 37.4Q464.8 38.9 461.5 38.9M464.5 102.3Q463.1 102.2 462.4 97.8Q461.8 93.4 461.1 81.1Q460.7 73 460.4 65.3Q460.1 57.5 460 53.3Q460 52.2 460.3 51.6Q460.7 51.1 461.7 51.1Q464 51.1 464.6 53Q465.2 54.9 465.2 60.3L465.1 72.1Q465.1 82.2 465.7 88.3Q465.7 88.6 466.6 94.7Q467.3 98.9 467.3 100.3Q467.3 101.3 466.4 101.8Q465.6 102.4 464.5 102.3M516 26.7L515.8 31.6Q515.8 33.6 515.6 39.4Q515.4 45.3 515.4 51.2Q515.4 62.6 515.9 74.5Q516.4 86.3 516.7 90Q516.7 90.6 516.8 91.3Q516.9 92 517 92.6Q517.4 95.4 517.4 96Q517.4 97 515.9 97.9Q514.5 98.8 513.7 98.8Q512.6 98.8 512.3 98Q511.9 97.1 511.9 95.6Q511.9 90.1 512.2 84.1L512.3 78.5Q512.3 75.7 512.2 71.2Q512.1 66.6 511.9 63.5Q506.8 79.9 500.3 90.7Q493.9 101.4 486.4 101.4Q483 101.4 480.6 98.2Q478.3 95 478.3 89Q478.3 81.1 483.6 71.8Q489 62.5 495.8 55.8Q502.7 49.1 506 49.1Q509.2 49.1 509.2 51.2Q509.2 52.6 508.3 54.4Q507.3 56.3 506.1 57.8Q505 59.3 504.8 59.3Q504.6 59.3 504.3 59.1Q504.1 59 504.1 58.8Q504.1 58.3 504.6 57.1Q505.1 55.9 505.1 55.5Q505.1 55 505 54.8Q504.9 54.6 504.4 54.6Q502.3 54.6 496.8 60.3Q491.4 66.1 487.1 74Q482.8 81.9 482.8 88.7Q482.8 91.1 483.8 93.2Q484.8 95.3 487.1 95.3Q494.4 95.3 500.6 83Q506.9 70.6 511.5 54.9L511.3 46.5Q511 35.4 511 34.7Q511 28.7 511.5 26.1Q511.7 25.1 511.9 24.7Q512.2 24.3 513 24.3Q514 24.3 515 25Q516 25.6 516 26.7M566 76Q566 77.8 563.4 83.9Q560.7 90 555.4 95.2Q550 100.4 542.2 100.4Q535.8 100.4 531.5 96.4Q527.2 92.4 527.2 84.1Q527.2 76.3 530.8 68.7Q534.4 61 540.2 56.1Q546 51.3 552.2 51.3Q555.9 51.3 558.4 52.9Q561 54.6 561 57.7Q561 61.2 557 64.5Q553.1 67.8 546.8 70.3Q540.5 72.8 533.8 73.9Q532.6 78.5 532.6 82.9Q532.6 88.7 535.4 91.9Q538.1 95.1 543.2 95.1Q550.9 95.1 555.7 89.6Q560.5 84.1 563.7 77.2Q563.9 76.8 564.4 75.7Q564.9 74.5 565.3 74.5Q566 74.5 566 76M551 55.4Q547.2 55.4 543.7 57.9Q540.2 60.4 537.9 63.9Q535.5 67.4 534.8 70.1Q539.4 69.6 544.5 67.5Q549.6 65.4 553 62.9Q556.5 60.4 556.5 58.8Q556.5 57.2 554.9 56.3Q553.2 55.4 551 55.4M585.4 100.7Q578.7 100.7 575.5 97Q572.3 93.3 572.3 87.8Q572.3 83 574 75.9Q575.8 68.8 579 63.2Q579.2 62.8 580.6 60.3Q582.1 57.7 583.9 56.3Q585.7 55 587.7 55Q588.6 55 589.3 55.4Q590.1 55.9 590.1 56.6Q590.1 56.8 589.5 57.5Q589 58.3 588.7 58.7Q585.3 62.8 583.2 66.8Q580.4 71.9 578.8 76.9Q577.3 81.9 577.3 87.8Q577.3 95.7 586.9 95.7Q591.4 95.7 595.3 93.1Q599.1 90.5 601.4 86.8Q603.7 83 603.7 79.9Q603.7 76.4 601.4 73.8Q599.1 71.2 595.1 68.3Q592.5 66.4 591.3 65.2Q590.1 64 590.1 63.2Q590.1 62 591.8 61.3Q593.5 60.5 595.8 60.5Q597.1 60.5 597.5 60.6Q597.9 60.8 597.9 61.2Q597.9 61.4 597.5 61.9Q597.2 62.3 597.2 62.6Q597.2 62.9 599.2 64.6Q603.2 67.9 605.9 71.3Q608.6 74.7 608.6 79.3Q608.6 83.2 605.7 88.3Q602.8 93.4 597.5 97Q592.2 100.7 585.4 100.7M627.7 103.4Q623.4 103.4 621.9 102.6Q620.4 101.8 620.4 100.4Q620.4 99.5 622.7 97.3Q625 95 625.8 95Q627 95 627 95.5Q627 95.9 626.5 96.3Q626 96.7 626 97Q626 97.4 627.2 97.8Q628.5 98.2 630.3 98.2Q634.5 98.2 638.7 96.7Q643 95.1 645.7 92.6Q648.4 90.1 648.4 87.3Q648.4 84.6 646.7 83Q645 81.4 642.4 80.7Q639.9 79.9 633.9 78.5Q627.3 77 623.6 75.8Q620 74.7 617.8 73Q615.6 71.2 615.6 68.5Q615.6 63.7 620.3 59.7Q625 55.7 631.1 53.4Q637.2 51.1 640.5 51.1Q643.9 51.1 643.9 53.1Q643.9 54.3 643.1 55.8Q642.3 57.2 640.7 57.2Q640.1 57.2 639.4 56.8Q638.7 56.3 638 56.3Q636 56.3 631.7 57.6Q627.4 58.9 623.9 61.5Q620.4 64.1 620.4 67.8Q620.4 70.2 623.1 71.3Q625.9 72.5 633.4 74.2Q634.3 74.5 635.2 74.7Q636.1 74.8 636.8 75Q644.5 76.8 648.6 79.1Q652.7 81.4 652.7 86Q652.7 90.4 649.1 94.5Q645.6 98.5 639.8 101Q634 103.4 627.7 103.4"/></svg><br>No account.<br>No tracking.</h2>
+    <p>Siphon talks to the sites you download from, to GitHub for its updates and helper programs, and to YouTube's picture server for the thumbnails. Nothing about you is collected.</p>
+  </div>
+</section>
+
+<!-- ================= long lists ================= -->
+<section class="facts paper">
+  <div class="wrap two">
+    <figure>
+      <img class="window" src="img/app-channel.webp" width="1240" height="1440" loading="lazy" alt="Siphon's channel view: the Blender channel's videos with thumbnails, lengths and view counts, three of them ticked, and a button that says Add 3.">
+      <figcaption>The channel view, with videos from Blender's public channel.</figcaption>
+    </figure>
+    <div>
+      <h2>Made to be left alone with a long list.</h2>
+      <dl>
+        <div><dt>Carries on where it stopped</dt><dd>Lose the connection and it carries on by itself. Close the app and your list is kept: press Resume all to go on from there.</dd></div>
+        <div><dt>Gentle on YouTube</dt><dd>After the first 20 videos it slows down, so YouTube is less likely to block your connection.</dd></div>
+        <div><dt>Numbers for your spreadsheet</dt><dd>Save titles, views, likes, comments and links of what you downloaded, as text or for Excel.</dd></div>
+        <div><dt>Updates only when you say so</dt><dd>A button appears when there is a new version. Nothing is installed until you press it.</dd></div>
+        <div><dt>Leaves cleanly</dt><dd>Uninstalling removes everything Siphon put on your PC. Your videos stay.</dd></div>
+      </dl>
+    </div>
+  </div>
+</section>
+
+<!-- ================= download ================= -->
+<section class="get" id="download">
+  <div class="wrap">
+    <h2>Get Siphon.</h2>
+    <div class="ways">
+      <div class="way">
+        <h3>Install it</h3>
+        <p>Adds Siphon to the Start Menu, and Siphon can update itself. The best choice for most people.</p>
+        <a class="btn ink" data-get="setup" href="https://github.com/NEQSET/siphon/releases/download/v0.4.0/Siphon_0.4.0_x64-setup.exe">Download the installer</a>
+        <p class="fine">.exe file, about 2 MB, plus about 275 MB on the first start</p>
+      </div>
+      <div class="way">
+        <h3>Try it without installing</h3>
+        <p>Right-click the ZIP, choose Extract All and open Siphon.exe. Apart from your downloads, everything stays in that folder.</p>
+        <a class="btn ink" data-get="zip" href="https://github.com/NEQSET/siphon/releases/download/v0.4.0/Siphon_0.4.0_x64-portable.zip">Download the ZIP</a>
+        <p class="fine">.zip file, about 3 MB, plus about 275 MB on the first start</p>
+      </div>
+    </div>
+    <p class="fine version">Version <span data-version>0.4.0</span>, for Windows 10 and 11 (64-bit). <a href="https://github.com/NEQSET/siphon/releases">All versions and what changed</a></p>
+
+    <p class="started" id="started" role="status" tabindex="-1"></p>
+    <div class="next">
+      <ol>
+        <li><h3>Windows may warn you</h3><p>It can say “Windows protected your PC”. It says that about new programs without a paid certificate, not because it found something. Choose <b>More info</b> first, and the button <b>Run anyway</b> appears. Unsure? <a href="#safe">Check the file first</a>.</p></li>
+        <li><h3>The first start takes a little longer</h3><p>Siphon downloads its helper programs yt-dlp, ffmpeg and Deno from GitHub, about 275 MB. They take up about 450 MB on your disk.</p></li>
+        <li><h3>Paste your links</h3><p>The videos land in your Downloads folder, unless you pick another one.</p></li>
+      </ol>
+      <div class="smart" role="img" aria-label="Two drawings of the Windows message. In the first one, More info is circled. In the second one the button Run anyway has appeared.">
+        <div>
+          <b>Windows protected your PC</b>
+          <span>Microsoft Defender SmartScreen prevented an unrecognized app from starting. Running this app might put your PC at risk.</span>
+          <span class="ring"><u>More info</u><svg viewBox="0 0 120 60" preserveAspectRatio="none"><path d="M20 40C-2 24 26 6 62 6s58 14 48 30-52 20-78 14S4 30 24 16"/></svg></span>
+          <p><i>Don't run</i></p>
+        </div>
+        <div>
+          <span>App: Siphon_…_x64-setup.exe<br>Publisher: Unknown publisher</span>
+          <p><span class="ring"><i>Run anyway</i><svg viewBox="0 0 120 60" preserveAspectRatio="none"><path d="M20 40C-2 24 26 6 62 6s58 14 48 30-52 20-78 14S4 30 24 16"/></svg></span><i>Don't run</i></p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= safe, questions ================= -->
+<section class="safe paper" id="safe">
+  <div class="wrap two">
+    <div>
+      <h2>Is it safe? Check for yourself.</h2>
+      <p>You should not have to take a stranger's word for it. Before you open the file, you can:</p>
+      <dl>
+        <div><dt>Scan it</dt><dd>Drop the file on <a href="https://www.virustotal.com">virustotal.com</a>, which runs it past dozens of virus scanners. One or two unknown names raising an alarm over a new, unsigned program is common. Several well-known ones is not.</dd></div>
+        <div><dt>See where it was built</dt><dd>Every version is built on GitHub's own machines from the public code, never on somebody's own computer. Since 0.4.0, GitHub also keeps a <a href="https://github.com/NEQSET/siphon/attestations">signed record</a> of it.</dd></div>
+        <div><dt>Read the code</dt><dd>All of it is <a href="https://github.com/NEQSET/siphon">on GitHub</a>, under the GPL. The page there also explains how to compare the file's checksum.</dd></div>
+      </dl>
+    </div>
+    <div class="ask">
+      <h2>Questions</h2>
+      <details><summary>Is it really free?</summary><p>Yes. There is no paid version and nothing to unlock. Siphon is free software under the GNU General Public License.</p></details>
+      <details><summary>Does it work on a Mac or a phone?</summary><p>No. Siphon runs on Windows 10 and 11 (64-bit) only.</p></details>
+      <details><summary>Can it get private videos?</summary><p>For videos that need a login, Siphon can use the login from your browser. This is off unless you switch it on in the settings. Chrome and Edge often block it on Windows; Firefox is the better choice.</p></details>
+      <details><summary>Why does a long YouTube list slow down?</summary><p>On purpose. YouTube blocks connections that fetch many videos in a short time. The first 20 start as places come free, then about two a minute. Other sites are not slowed down.</p></details>
+      <details><summary>What am I allowed to download?</summary><p>Only what you have the right to download, such as your own videos or ones whose maker allows it. Please respect each site's terms.</p></details>
+      <details><summary>How do I remove it?</summary><p>With the Uninstall button in Siphon's settings, or in the Windows settings like any other app. The ZIP version has nothing to uninstall: clear any unfinished downloads from the list, close Siphon and delete its folder.</p></details>
+      <details><summary>Something does not work. Where do I say so?</summary><p>On the <a href="https://github.com/NEQSET/siphon/issues">issues page on GitHub</a>. Ideas are welcome there too.</p></details>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer class="foot night">
+  <div class="wrap">
+    <p class="foot-name"><svg aria-hidden="true"><use href="#mark"/></svg>Siphon</p>
+    <p class="foot-line">Download videos in bulk.</p>
+    <p class="foot-links"><a class="btn" href="#download">Download for Windows</a> <a href="https://github.com/NEQSET/siphon">GitHub</a> <a href="https://github.com/NEQSET/siphon/blob/main/CHANGELOG.md">What's new</a> <a href="https://github.com/NEQSET/siphon/blob/main/LICENSE">License</a></p>
+    <div class="foot-fine">
+      <p>Built on <a href="https://github.com/yt-dlp/yt-dlp">yt-dlp</a>, <a href="https://ffmpeg.org">ffmpeg</a>, <a href="https://deno.com">Deno</a> and <a href="https://tauri.app">Tauri</a>. Siphon is not connected with YouTube or any other site named here; their names belong to them.</p>
+      <p>This page sets no cookies and has no tracking. The channel, the sample videos and their pictures are made up; the two pictures of the app are real.</p>
+    </div>
+  </div>
+</footer>
+
+<!-- Icons, the same drawings as in the app. -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-min" viewBox="0 0 16 16"><path d="M4 8h8"/></symbol>
+  <symbol id="i-close" viewBox="0 0 16 16"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 16 16"><path d="M6 4v8M10 4v8"/></symbol>
+  <symbol id="i-play" viewBox="0 0 16 16"><path d="M5.5 3.5l7 4.5-7 4.5z"/></symbol>
+</svg>
+
+<script src="site.js"></script>
+</body>
+</html>

@@ -1,0 +1,66 @@
+# Puts the website, the folder site/, online at https://neqset.github.io/siphon/
+#
+# Runs when the website changes, and after every release, so that the download
+# buttons always lead to the newest version.
+#
+# Needs Settings > Pages > Source to be set to "GitHub Actions".
+
+name: Website
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "site/**"
+      - "scripts/site.mjs"
+      - ".github/workflows/website.yml"
+  workflow_run:
+    workflows: [Release]
+    types: [completed]
+  workflow_dispatch:
+
+concurrency:
+  group: website
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    name: Publish the website
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+
+      - name: Point the download buttons at the newest release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/site.mjs "$(gh release view --json tagName --jq .tagName)"
+
+      # Stops here when a download button would lead nowhere.
+      - name: Check the download links
+        run: |
+          grep -o 'https://github.com/NEQSET/siphon/releases/download/[^"]*' site/index.html | sort -u > links.txt
+          cat links.txt
+          while read -r link; do curl -sfIL -o /dev/null "$link"; done < links.txt
+
+      - uses: actions/configure-pages@v6
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+
+      - name: Publish
+        id: deploy
+        uses: actions/deploy-pages@v5
