@@ -268,6 +268,9 @@ each video twice (once for its details, once to download it).
 
 This is a precaution, not a guarantee: YouTube does not publish its limits.
 
+**Other sites** can also block you for a while if you download a lot from them at once.
+Siphon does not slow those down, so take long lists from one site in smaller parts.
+
 ## Settings
 
 The download folder, default quality and format, browser cookies, a button that checks

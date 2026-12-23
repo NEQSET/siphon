@@ -249,6 +249,7 @@ summary::-webkit-details-marker { display: none; }
 summary::after { content: ""; flex: none; width: 11px; height: 11px; margin-right: 5px; border: solid var(--rust); border-width: 0 2px 2px 0; rotate: 45deg; translate: 0 -3px; transition: rotate .2s; }
 [open] summary::after { rotate: -135deg; translate: 0 3px; }
 details p { padding: 0 34px 20px 0; color: var(--ink2); }
+details p:not(:last-child) { padding-bottom: 10px; }
 
 /* ---------- footer ---------- */
 .foot { padding: clamp(80px, 9vw, 130px) 0 56px; background: radial-gradient(#d08f6c2e 1.6px, transparent 2px) 0 0 / 14px 14px, radial-gradient(70% 90% at 0 100%, #553110 0, transparent 70%), radial-gradient(70% 90% at 100% 100%, #571529 0, transparent 70%), #0f0b0a; }
