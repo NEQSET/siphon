@@ -17,6 +17,8 @@ A small, quiet app for Windows. No ads, no account, no tracking.
 
 ### [Download for Windows](https://github.com/NEQSET/siphon/releases/latest)
 
+**[Visit the website](https://neqset.github.io/siphon/)** and see Siphon in a 43-second film.
+
 <img src="assets/screenshot-channel.png" width="49%" alt="The channel view: a channel's videos with thumbnails, lengths and view counts, some of them ticked"> <img src="assets/screenshot-batch.png" width="49%" alt="The download list in the middle of a batch: some videos done, three running, the rest waiting">
 
 </div>
@@ -81,8 +83,9 @@ of the two:
 | `…-portable.zip` | **Try it without installing.** Right-click it, choose **Extract All**, and open `Siphon.exe` in the new folder. Apart from your downloads, everything stays in that folder. You replace it by hand when there is a new version. |
 | `…-setup.exe` | **Installs Siphon**, adds it to the Start Menu, and Siphon updates itself when you say so. |
 
-The first start downloads the helper programs (yt-dlp, ffmpeg and Deno, about 450 MB)
-from their official GitHub releases; the footer shows the progress.
+The first start downloads the helper programs (yt-dlp, ffmpeg and Deno) from their
+official GitHub releases, about 275 MB; the footer shows the progress. Unpacked, they
+take up about 450 MB on your disk.
 
 Siphon needs Windows 10 or 11 (64-bit). It works for the current user only and does not
 ask for administrator rights.
@@ -386,7 +389,7 @@ index.html, src/        the window (HTML, CSS, TypeScript)
   api.ts                typed calls into the backend
   format.ts             sizes, speeds, times as text
   styles.css            the look
-tests/                  tests for the window's logic and the release script
+tests/                  tests for the window's logic, the release and the website scripts
 src-tauri/src/          the backend (Rust)
   tools.rs              first-run download and updates of yt-dlp, ffmpeg and Deno
   update.rs             finding and installing a new version of Siphon itself
@@ -404,7 +407,9 @@ src-tauri/tests/        sample yt-dlp answers used by the backend tests
 src-tauri/windows/      the uninstaller's clean-up, and the installer's English texts
 scripts/release.mjs     checks a release before it is built, reads its notes
 scripts/portable.ps1    packs the portable copy
-.github/workflows/      the tests, and the build of each release
+scripts/site.mjs        points the website's download buttons at the newest release
+site/                   the website, https://neqset.github.io/siphon/
+.github/workflows/      the tests, the build of each release, and the website
 ```
 
 The app is built with [Tauri](https://tauri.app).
