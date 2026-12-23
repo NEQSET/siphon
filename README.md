@@ -17,7 +17,7 @@ A small, quiet app for Windows. No ads, no account, no tracking.
 
 ### [Download for Windows](https://github.com/NEQSET/siphon/releases/latest)
 
-**[Visit the website](https://neqset.github.io/siphon/)** and see Siphon in a 43-second film.
+Website: **[neqset.github.io/siphon](https://neqset.github.io/siphon/)**
 
 <img src="assets/screenshot-channel.png" width="49%" alt="The channel view: a channel's videos with thumbnails, lengths and view counts, some of them ticked"> <img src="assets/screenshot-batch.png" width="49%" alt="The download list in the middle of a batch: some videos done, three running, the rest waiting">
 
