@@ -4,3 +4,10 @@
 *.png  binary
 *.ico  binary
 *.icns binary
+
+# The website is not needed to use or build Siphon, so it stays out of the
+# source code ZIP that GitHub offers.
+/site                          export-ignore
+/scripts/site.mjs              export-ignore
+/tests/site.test.ts            export-ignore
+/.github/workflows/website.yml export-ignore
